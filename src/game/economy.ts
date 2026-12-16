@@ -23,6 +23,7 @@ export interface EconomyTickSettlement {
   tick: number;
   powerCost?: number;
   salesRevenue?: number;
+  powerRevenue?: number;
   maintenanceCost?: number;
 }
 
@@ -73,6 +74,16 @@ export function settleEconomyTick(state: EconomyState, settlement: EconomyTickSe
       category: "power",
       amount: settlement.powerCost!,
       description: "Imported electricity",
+    });
+  }
+
+  if ((settlement.powerRevenue ?? 0) > 0) {
+    next = applyEconomyTransaction(next, {
+      tick: settlement.tick,
+      type: "income",
+      category: "power",
+      amount: settlement.powerRevenue!,
+      description: "Electricity export",
     });
   }
 

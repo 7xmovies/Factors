@@ -1,6 +1,6 @@
 import type { NodeConnection } from "./types";
 
-export type MachineKind = "mine" | "smelter" | "refinery" | "storage" | "generator" | "gas_generator" | "solar_plant" | "wind_turbine" | "assembler";
+export type MachineKind = "mine" | "smelter" | "refinery" | "storage" | "generator" | "gas_generator" | "solar_plant" | "wind_turbine" | "battery" | "assembler";
 export interface RuntimeNode {
   id:string; kind:MachineKind; enabled:boolean; settings:Record<string,string|number|boolean>;
   inventory:Record<string,number>; progress:number;
@@ -42,18 +42,18 @@ function outputResource(node:RuntimeNode):string|undefined{
   return Object.keys(node.inventory).find(id=>(node.inventory[id]??0)>0);
 }
 export function createSimulationState(nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
-  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,powerExported:0,powerExportRevenue:0,creditsEarned:0,creditsSpent:0};
+  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,powerExported:0,powerExportRevenue:0,creditsEarned:0,creditsSpent:0};
 }
 export function syncSimulationNodes(state:SimulationState,nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
   const old=new Map(state.nodes.map(n=>[n.id,n]));
-  return {...state,nodes:nodes.map(n=>{const prior=old.get(n.id);return prior?{...prior,kind:n.kind,settings:{...prior.settings,...n.settings},enabled:n.settings.enabled!==false}:{id:n.id,kind:n.kind,enabled:n.settings.enabled!==false,settings:{...n.settings},inventory:{},progress:0,status:"idle" as const,produced:0,consumed:0,powerUsed:0};})};
+  return {...state,nodes:nodes.map(n=>{const prior=old.get(n.id);return prior?{...prior,kind:n.kind,settings:{...prior.settings,...n.settings},enabled:n.settings.enabled!==false}:{id:n.id,kind:n.kind,enabled:n.settings.enabled!==false,settings:{...n.settings},inventory:n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{},progress:0,status:"idle" as const,produced:0,consumed:0,powerUsed:0};})};
 }
 export function stepSimulation(state:SimulationState,connections:NodeConnection[],powerConfig:PowerDispatchConfig={}):SimulationState{
   const nodes=state.nodes.map(n=>({...n,inventory:{...n.inventory},settings:{...n.settings},powerUsed:0}));
   const byId=new Map(nodes.map(n=>[n.id,n]));let transferred=0;
   for(const edge of connections){
     const source=byId.get(edge.fromNodeId),target=byId.get(edge.toNodeId);
-    if(!source||!target||!source.enabled||!target.enabled||["generator","gas_generator","solar_plant","wind_turbine"].includes(source.kind))continue;
+    if(!source||!target||!source.enabled||!target.enabled||["generator","gas_generator","solar_plant","wind_turbine","battery"].includes(source.kind))continue;
     const resource=edge.resourceId??outputResource(source);if(!resource||!accepts(target.kind,edge.toPortId,resource))continue;
     const available=source.inventory[resource]??0,capacity=Number(target.settings.capacity??BUFFER_CAPACITY);
     const room=Math.max(0,capacity-total(target.inventory));
@@ -88,14 +88,34 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     }
   }
   let availablePower=powerGenerated;
+  const batteries=nodes.filter(node=>node.kind==="battery"&&node.enabled);
+  const batteryDischarge=(required:number)=>{
+    let delivered=0;
+    for(const battery of batteries){
+      const stored=Math.max(0,Number(battery.inventory.energy??0));
+      const rate=Math.max(0,Number(battery.settings.dischargeRateMW??5));
+      const efficiency=Math.max(0.01,Math.min(1,Number(battery.settings.dischargeEfficiency??0.9)));
+      const amount=Math.min(required-delivered,rate,stored*efficiency);
+      if(amount<=0)continue;
+      battery.inventory.energy=stored-amount/efficiency;
+      delivered+=amount;
+      battery.status="running";
+      if(delivered>=required-1e-9)break;
+    }
+    return delivered;
+  };
+  for(const battery of nodes.filter(node=>node.kind==="battery"&&!node.enabled))battery.status="disabled";
   for(const node of nodes){
     if(!node.enabled){node.status="disabled";continue;}
-    if(["generator","gas_generator","solar_plant","wind_turbine"].includes(node.kind))continue;
+    if(["generator","gas_generator","solar_plant","wind_turbine","battery"].includes(node.kind))continue;
     const recipe=recipeFor(node);
     const demand=node.kind==="mine"?1:node.kind==="storage"?0:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
     if(demand>availablePower){
       const shortage=demand-availablePower;
-      const gridSupply=Math.min(shortage,Math.max(0,maxImportMW-imported));
+      const batterySupply=batteryDischarge(shortage);
+      availablePower+=batterySupply;
+      const remainingShortage=shortage-batterySupply;
+      const gridSupply=Math.min(remainingShortage,Math.max(0,maxImportMW-imported));
       imported+=gridSupply;availablePower+=gridSupply;
     }
     if(demand>availablePower+1e-9){node.status="no-power";continue;}
@@ -120,6 +140,24 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   for(const node of nodes)if(node.kind==="storage"&&node.enabled&&node.settings.sellSurplus===true){
     for(const [id,n]of Object.entries(node.inventory)){const sold=Math.min(n,Number(node.settings.sellRate??2));node.inventory[id]-=sold;creditsEarned+=sold*price(id);}
   }
+  // Store unused local generation before offering the remaining surplus to the grid.
+  let chargeablePower=availablePower;
+  for(const battery of batteries){
+    const capacity=Math.max(0,Number(battery.settings.capacityMWh??100));
+    const stored=Math.max(0,Number(battery.inventory.energy??0));
+    const room=Math.max(0,capacity-stored);
+    const rate=Math.max(0,Number(battery.settings.chargeRateMW??5));
+    const efficiency=Math.max(0.01,Math.min(1,Number(battery.settings.chargeEfficiency??0.9)));
+    const input=Math.min(chargeablePower,rate,room/efficiency);
+    if(input>0){
+      battery.inventory.energy=stored+input*efficiency;
+      chargeablePower-=input;
+      battery.status="charging";
+    }else if(battery.status!=="running"){
+      battery.status=room<=0.01?"full":"idle";
+    }
+  }
+  availablePower=chargeablePower;
   const exported=powerConfig.exportEnabled===true?Math.min(availablePower,maxExportMW):0;
   const creditsSpent=imported*importPrice;
   const exportRevenue=exported*exportPrice;

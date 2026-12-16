@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { INDUSTRIES } from "../content/industries";
 import { RESOURCES } from "../content/resources";
 import type { NodeConnection, NodePort } from "../game/types";
 import { validateConnection } from "../game/graph";
 import { createSimulationState, stepSimulation, syncSimulationNodes } from "../game/simulation";
+import { createEconomyState, settleEconomyTick } from "../game/economy";
 import "./app.css";
 
 type Panel = "workspace" | "research" | "contracts";
@@ -88,14 +89,36 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
   const [importPowerMW, setImportPowerMW] = useState(0);
   const [powerPricePerMW, setPowerPricePerMW] = useState(2);
   const [simulation, setSimulation] = useState(() => createSimulationState([]));
-  useEffect(() => { setSimulation((current) => syncSimulationNodes(current, nodes)); }, [nodes]);
+  const simulationRef = useRef(simulation);
+  const [economy, setEconomy] = useState(() => createEconomyState(5000));
+  const advanceSimulation = () => {
+    const previous = simulationRef.current;
+    const requestedImport = Math.max(0, importPowerMW);
+    const unitPrice = Math.max(0, powerPricePerMW);
+    const affordableImport = unitPrice === 0 ? requestedImport : Math.min(requestedImport, economy.balance / unitPrice);
+    const next = stepSimulation(previous, connections, affordableImport, unitPrice);
+    simulationRef.current = next;
+    setSimulation(next);
+    setEconomy((current) => settleEconomyTick(current, {
+      tick: next.tick,
+      powerCost: next.creditsSpent - previous.creditsSpent,
+      salesRevenue: next.creditsEarned - previous.creditsEarned,
+    }));
+  };
+  useEffect(() => {
+    setSimulation((current) => {
+      const next = syncSimulationNodes(current, nodes);
+      simulationRef.current = next;
+      return next;
+    });
+  }, [nodes]);
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => setSimulation((current) => stepSimulation(current, connections, importPowerMW, powerPricePerMW)), 1000);
+    const timer = window.setInterval(advanceSimulation, 1000);
     return () => window.clearInterval(timer);
-  }, [running, connections, importPowerMW, powerPricePerMW]);
+  }, [running, connections, importPowerMW, powerPricePerMW, economy.balance]);
   const runtimeById = new Map(simulation.nodes.map((node) => [node.id, node]));
-  const stepOnce = () => setSimulation((current) => stepSimulation(current, connections, importPowerMW, powerPricePerMW));
+  const stepOnce = advanceSimulation;
   const selected = nodes.find((node) => node.id === selectedId) ?? null;
   const addNode = (kind: NodeKind) => {
     const node = makeNode(kind, 90 + (nodes.length % 3) * 35, 75 + (nodes.length % 4) * 35, nextId);
@@ -145,8 +168,8 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
   const canvasStyle = { transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` } as CSSProperties;
   return (
     <div className="workspace-view">
-      <div className="panel-title-row"><div><div className="eyebrow">CORPORATION / NETWORK DESIGN</div><h1>Industrial workspace</h1><p>Place machines, move them around and connect production ports.</p></div><div className="workspace-actions"><button className="simulation-button" onClick={() => setRunning((value) => !value)}>{running ? "Ⅱ Pause" : "▶ Run"}</button><button className="secondary-button" onClick={stepOnce} disabled={running}>Step</button><span className="simulation-readout">TICK {simulation.tick} · MADE {simulation.totalProduced.toFixed(0)} · POWER {simulation.powerGenerated} MW · USED {simulation.powerConsumed} MW · GRID {importPowerMW} MW · POWER COST {simulation.creditsSpent.toFixed(0)} CR</span><button className="secondary-button" onClick={() => { setNodes([]); setConnections([]); setSelectedId(null); setInspectorOpen(false); setLibraryOpen(false); setPendingPort(null); setConnectionPointer(null); setRunning(false); setSimulation(createSimulationState([])); }}>Clear canvas</button><button className="primary-button" onClick={() => addNode("mine")}>＋ Add node</button></div></div>
-      <section className="power-market"><div><strong>⚡ External power market</strong><small>Purchase electricity from the regional grid when your generators cannot meet demand.</small></div><label>IMPORT MW<input aria-label="Imported power in megawatts" type="number" min="0" max="500" value={importPowerMW} onChange={(event) => setImportPowerMW(Math.max(0,Math.min(500,Number(event.target.value)||0)))} /></label><label>PRICE / MW<input aria-label="Price per megawatt" type="number" min="0" max="1000" value={powerPricePerMW} onChange={(event) => setPowerPricePerMW(Math.max(0,Math.min(1000,Number(event.target.value)||0)))} /></label><div className="power-market-account"><strong>{simulation.creditsBalance.toFixed(0)} CR</strong><small>Available balance</small></div><span className="power-market-cost">COST / TICK: {(importPowerMW*powerPricePerMW).toFixed(0)} CR<br/><small>Delivered: {importPowerMW === 0 ? 0 : Math.min(importPowerMW, powerPricePerMW === 0 ? importPowerMW : simulation.creditsBalance / powerPricePerMW).toFixed(1)} MW at current balance</small></span></section><div className="mobile-workspace-tools"><button className={libraryOpen ? "tool-active" : ""} onClick={() => setLibraryOpen((value) => !value)}>＋ Machines</button><span>{nodes.length} machines · {connections.length} links</span><button className={inspectorOpen ? "tool-active" : ""} onClick={() => setInspectorOpen((value) => !value)} disabled={!selected}>⚙ Inspector</button></div><div className="editor-layout">
+      <div className="panel-title-row"><div><div className="eyebrow">CORPORATION / NETWORK DESIGN</div><h1>Industrial workspace</h1><p>Place machines, move them around and connect production ports.</p></div><div className="workspace-actions"><button className="simulation-button" onClick={() => setRunning((value) => !value)}>{running ? "Ⅱ Pause" : "▶ Run"}</button><button className="secondary-button" onClick={stepOnce} disabled={running}>Step</button><span className="simulation-readout">TICK {simulation.tick} · MADE {simulation.totalProduced.toFixed(0)} · POWER {simulation.powerGenerated} MW · USED {simulation.powerConsumed} MW · GRID {importPowerMW} MW · POWER COST {simulation.creditsSpent.toFixed(0)} CR</span><button className="secondary-button" onClick={() => { setNodes([]); setConnections([]); setSelectedId(null); setInspectorOpen(false); setLibraryOpen(false); setPendingPort(null); setConnectionPointer(null); setRunning(false); simulationRef.current = createSimulationState([]); setSimulation(simulationRef.current); }}>Clear canvas</button><button className="primary-button" onClick={() => addNode("mine")}>＋ Add node</button></div></div>
+      <section className="power-market"><div><strong>⚡ External power market</strong><small>Purchase electricity from the regional grid when your generators cannot meet demand.</small></div><label>IMPORT MW<input aria-label="Imported power in megawatts" type="number" min="0" max="500" value={importPowerMW} onChange={(event) => setImportPowerMW(Math.max(0,Math.min(500,Number(event.target.value)||0)))} /></label><label>PRICE / MW<input aria-label="Price per megawatt" type="number" min="0" max="1000" value={powerPricePerMW} onChange={(event) => setPowerPricePerMW(Math.max(0,Math.min(1000,Number(event.target.value)||0)))} /></label><div className="power-market-account"><strong>{economy.balance.toFixed(0)} CR</strong><small>Available balance</small><small>IN {economy.lifetimeIncome.toFixed(0)} · OUT {economy.lifetimeExpenses.toFixed(0)}</small></div><span className="power-market-cost">COST / TICK: {(importPowerMW*powerPricePerMW).toFixed(0)} CR<br/><small>Delivered: {importPowerMW === 0 ? 0 : Math.min(importPowerMW, powerPricePerMW === 0 ? importPowerMW : economy.balance / powerPricePerMW).toFixed(1)} MW at current balance</small></span></section><section className="economy-ledger"><div className="economy-ledger-heading"><strong>FINANCIAL LEDGER</strong><span>TICK {economy.tick} · NET {(economy.lifetimeIncome-economy.lifetimeExpenses).toFixed(0)} CR</span></div>{economy.transactions.length===0 ? <p>No transactions yet. Run the factory to record electricity purchases and product sales.</p> : economy.transactions.slice(-4).reverse().map((entry)=><div className="economy-entry" key={entry.id}><span className={entry.type==="income"?"income":"expense"}>{entry.type==="income"?"+":"−"}{entry.amount.toFixed(1)} CR</span><span>{entry.description}</span><small>Tick {entry.tick} · Balance {entry.balanceAfter.toFixed(0)} CR</small></div>)}</section><div className="mobile-workspace-tools"><button className={libraryOpen ? "tool-active" : ""} onClick={() => setLibraryOpen((value) => !value)}>＋ Machines</button><span>{nodes.length} machines · {connections.length} links</span><button className={inspectorOpen ? "tool-active" : ""} onClick={() => setInspectorOpen((value) => !value)} disabled={!selected}>⚙ Inspector</button></div><div className="editor-layout">
         <aside className={`node-library ${libraryOpen ? "library-open" : ""}`}><div className="mobile-drawer-heading"><strong>Machine library</strong><button onClick={() => setLibraryOpen(false)} aria-label="Close machine library">×</button></div><div className="tool-heading">NODE LIBRARY</div><p>Tap a machine to place it. Set an extractor to coal to supply fuel inputs.</p>{NODE_DEFS.map((def) => <button className="library-node" key={def.kind} onClick={() => addNode(def.kind)}><span>{def.icon}</span><span><strong>{def.title}</strong><small>{def.category}</small></span><b>＋</b></button>)}</aside>
         <div className="canvas-frame interactive-canvas" onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={stopPointer} onPointerCancel={stopPointer} onWheel={(event) => { event.preventDefault(); setScale((value) => Math.min(1.6, Math.max(.55, value + (event.deltaY < 0 ? .08 : -.08)))); }}>
           <div className={`canvas-grid ${snap ? "grid-visible" : "grid-hidden"}`} />

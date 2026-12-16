@@ -10,6 +10,7 @@ export const RESOURCES: ResourceDefinition[] = [
   { id: "iron_ore", name: "Iron ore", category: "ore", unit: "t", description: "Iron-bearing mineral extracted from deposits." },
   { id: "copper_ore", name: "Copper ore", category: "ore", unit: "t", description: "Copper-bearing mineral used in electrical manufacturing." },
   { id: "coal", name: "Coal", category: "fuel", unit: "t", description: "Solid fuel and metallurgical feedstock." },
+  { id: "natural_gas", name: "Natural gas", category: "fuel", unit: "m³", description: "Combustible gas used by gas-fired power stations and chemical plants." },
   { id: "bauxite", name: "Bauxite", category: "ore", unit: "t", description: "Primary ore for aluminium production." },
   { id: "quartz", name: "Quartz", category: "ore", unit: "t", description: "Silica-rich mineral used in glass and silicon production." },
   { id: "crude_oil", name: "Crude oil", category: "fluid", unit: "bbl", description: "Feedstock for refining and petrochemicals." },

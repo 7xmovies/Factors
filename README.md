@@ -11,7 +11,7 @@ A modern industrial node-management simulation game for web and Android.
 
 ## Current status
 
-Foundation scaffold — the first milestone is establishing the app, domain model, content format and simulation boundaries. The full node editor and production simulation will be implemented in subsequent milestones.
+Playable foundation with a touch-friendly node workspace, multi-industry production simulation, economy, grid imports/exports, renewable generation, battery storage and a research-driven technology tree. Research unlocks advanced recipes and power infrastructure while improving production yield and energy efficiency.
 
 ## Stack
 

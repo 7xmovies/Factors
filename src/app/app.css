@@ -135,3 +135,17 @@
   .economy-entry small { grid-column:2; }
   .economy-ledger-heading { align-items:flex-start; flex-direction:column; }
 }
+
+/* M4.2 multi-source generation and two-way grid exchange */
+.power-market { align-items:flex-end; }
+.power-market>div:first-child { flex-basis:100%; }
+.power-market label { min-width:105px; }
+.power-market .power-export-toggle { flex-direction:row; align-items:center; gap:7px; min-height:32px; padding:6px 8px; border:1px solid #45544d; border-radius:6px; color:#b8d8c5; background:#1c2c27; }
+.power-market .power-export-toggle input { width:15px; height:15px; accent-color:#79c69a; }
+.power-market-account { min-width:130px; }
+@media(max-width:760px) {
+  .power-market>div:first-child { flex-basis:100%; }
+  .power-market label { flex:1 1 42%; min-width:0; }
+  .power-market .power-export-toggle { flex:1 1 100%; justify-content:space-between; }
+  .power-market-account { flex:1 1 100%; }
+}

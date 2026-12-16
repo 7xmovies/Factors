@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { INDUSTRIES } from "../content/industries";
 import { RESOURCES } from "../content/resources";
 import "./app.css";
@@ -64,7 +64,7 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
   return <div className="metric"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
 }
 
-function NavButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function NavButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return <button className={`nav-button ${active ? "active" : ""}`} onClick={onClick}>{children}</button>;
 }
 

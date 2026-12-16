@@ -42,7 +42,7 @@ function outputResource(node:RuntimeNode):string|undefined{
   return Object.keys(node.inventory).find(id=>(node.inventory[id]??0)>0);
 }
 export function createSimulationState(nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
-  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,powerExported:0,powerExportRevenue:0,creditsEarned:0,creditsSpent:0};
+  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:(n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{} ) as Record<string,number>,progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,powerExported:0,powerExportRevenue:0,creditsEarned:0,creditsSpent:0};
 }
 export function syncSimulationNodes(state:SimulationState,nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
   const old=new Map(state.nodes.map(n=>[n.id,n]));

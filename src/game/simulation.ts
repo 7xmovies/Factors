@@ -4,7 +4,7 @@ export type MachineKind = "mine" | "smelter" | "refinery" | "storage" | "generat
 export interface RuntimeNode {
   id:string; kind:MachineKind; enabled:boolean; settings:Record<string,string|number|boolean>;
   inventory:Record<string,number>; progress:number;
-  status:"running"|"idle"|"blocked"|"disabled"|"no-power"|"charging"|"full";
+  status:"running"|"idle"|"blocked"|"disabled"|"no-power"|"charging"|"full"|"power-saved";
   produced:number; consumed:number; powerUsed:number;
 }
 export interface SimulationState {
@@ -31,6 +31,8 @@ export interface PowerDispatchConfig {
   exportEnabled?: boolean;
   maxExportMW?: number;
   exportPricePerMW?: number;
+  peakDemandLimitMW?: number;
+  powerSavingEnabled?: boolean;
 }
 const total=(inventory:Record<string,number>)=>Object.values(inventory).reduce((sum,n)=>sum+n,0);
 const recipeFor=(node:RuntimeNode)=>RECIPES[String(node.settings.recipeId??DEFAULT_RECIPE[node.kind]??"")];
@@ -88,14 +90,18 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     }
   }
   let availablePower=powerGenerated;
-  const batteries=nodes.filter(node=>node.kind==="battery"&&node.enabled);
+  const batteries=nodes.filter(node=>node.kind==="battery"&&node.enabled)
+    .sort((a,b)=>Number(b.settings.dispatchPriority??b.settings.priority??5)-Number(a.settings.dispatchPriority??a.settings.priority??5));
   const batteryDischarge=(required:number)=>{
     let delivered=0;
     for(const battery of batteries){
+      const capacity=Math.max(0,Number(battery.settings.capacityMWh??100));
       const stored=Math.max(0,Number(battery.inventory.energy??0));
+      const reserve=capacity*Math.max(0,Math.min(100,Number(battery.settings.reservePercent??20)))/100;
+      const availableStored=Math.max(0,stored-reserve);
       const rate=Math.max(0,Number(battery.settings.dischargeRateMW??5));
       const efficiency=Math.max(0.01,Math.min(1,Number(battery.settings.dischargeEfficiency??0.9)));
-      const amount=Math.min(required-delivered,rate,stored*efficiency);
+      const amount=Math.min(required-delivered,rate,availableStored*efficiency);
       if(amount<=0)continue;
       battery.inventory.energy=stored-amount/efficiency;
       delivered+=amount;
@@ -105,11 +111,16 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     return delivered;
   };
   for(const battery of nodes.filter(node=>node.kind==="battery"&&!node.enabled))battery.status="disabled";
-  for(const node of nodes){
+  const peakDemandLimit=Math.max(0,Number(powerConfig.peakDemandLimitMW??0));
+  const powerSavingEnabled=powerConfig.powerSavingEnabled===true;
+  let scheduledDemand=0;
+  const consumers=nodes.filter(node=>!["generator","gas_generator","solar_plant","wind_turbine","battery"].includes(node.kind))
+    .sort((a,b)=>Number(b.settings.priority??1)-Number(a.settings.priority??1));
+  for(const node of consumers){
     if(!node.enabled){node.status="disabled";continue;}
-    if(["generator","gas_generator","solar_plant","wind_turbine","battery"].includes(node.kind))continue;
     const recipe=recipeFor(node);
     const demand=node.kind==="mine"?1:node.kind==="storage"?0:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
+    if(powerSavingEnabled&&peakDemandLimit>0&&scheduledDemand+demand>peakDemandLimit+1e-9){node.status="power-saved";continue;}
     if(demand>availablePower){
       const shortage=demand-availablePower;
       const batterySupply=batteryDischarge(shortage);
@@ -119,7 +130,7 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
       imported+=gridSupply;availablePower+=gridSupply;
     }
     if(demand>availablePower+1e-9){node.status="no-power";continue;}
-    availablePower-=demand;node.powerUsed=demand;powerConsumed+=demand;
+    availablePower-=demand;node.powerUsed=demand;powerConsumed+=demand;scheduledDemand+=demand;
     if(node.kind==="mine"){
       const id=String(node.settings.resourceId??"iron_ore"),cap=Number(node.settings.capacity??BUFFER_CAPACITY);
       const amount=Math.min(Number(node.settings.outputRate??2),Math.max(0,cap-total(node.inventory)));
@@ -142,10 +153,11 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   }
   // Store unused local generation before offering the remaining surplus to the grid.
   let chargeablePower=availablePower;
-  for(const battery of batteries){
+  for(const battery of [...batteries].sort((a,b)=>Number(b.settings.chargePriority??b.settings.priority??5)-Number(a.settings.chargePriority??a.settings.priority??5))){
     const capacity=Math.max(0,Number(battery.settings.capacityMWh??100));
     const stored=Math.max(0,Number(battery.inventory.energy??0));
-    const room=Math.max(0,capacity-stored);
+    const target=capacity*Math.max(0,Math.min(100,Number(battery.settings.chargeTargetPercent??90)))/100;
+    const room=Math.max(0,target-stored);
     const rate=Math.max(0,Number(battery.settings.chargeRateMW??5));
     const efficiency=Math.max(0.01,Math.min(1,Number(battery.settings.chargeEfficiency??0.9)));
     const input=Math.min(chargeablePower,rate,room/efficiency);

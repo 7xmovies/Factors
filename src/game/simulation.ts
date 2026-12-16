@@ -33,6 +33,8 @@ export interface PowerDispatchConfig {
   exportPricePerMW?: number;
   peakDemandLimitMW?: number;
   powerSavingEnabled?: boolean;
+  productionBonusPercent?: number;
+  powerEfficiencyPercent?: number;
 }
 const total=(inventory:Record<string,number>)=>Object.values(inventory).reduce((sum,n)=>sum+n,0);
 const recipeFor=(node:RuntimeNode)=>RECIPES[String(node.settings.recipeId??DEFAULT_RECIPE[node.kind]??"")];
@@ -64,6 +66,9 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     source.inventory[resource]=available-amount;target.inventory[resource]=(target.inventory[resource]??0)+amount;transferred+=amount;
   }
   let produced=0,powerGenerated=0,powerConsumed=0,creditsEarned=0;
+  const productionMultiplier=1+Math.max(0,Number(powerConfig.productionBonusPercent??0))/100;
+  const powerMultiplier=Math.max(0.5,1-Math.max(0,Number(powerConfig.powerEfficiencyPercent??0))/100);
+  const outputAmount=(recipe:Recipe)=>Math.max(1,Math.round(recipe.amount*productionMultiplier));
   const maxImportMW=Math.max(0,Number(powerConfig.maxImportMW??0));
   const importPrice=Math.max(0,Number(powerConfig.importPricePerMW??2));
   const maxExportMW=Math.max(0,Number(powerConfig.maxExportMW??0));
@@ -119,7 +124,8 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   for(const node of consumers){
     if(!node.enabled){node.status="disabled";continue;}
     const recipe=recipeFor(node);
-    const demand=node.kind==="mine"?1:node.kind==="storage"?0:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
+    const baseDemand=node.kind==="mine"?1:node.kind==="storage"?0:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
+    const demand=baseDemand*powerMultiplier;
     if(powerSavingEnabled&&peakDemandLimit>0&&scheduledDemand+demand>peakDemandLimit+1e-9){node.status="power-saved";continue;}
     if(demand>availablePower){
       const shortage=demand-availablePower;
@@ -133,16 +139,16 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     availablePower-=demand;node.powerUsed=demand;powerConsumed+=demand;scheduledDemand+=demand;
     if(node.kind==="mine"){
       const id=String(node.settings.resourceId??"iron_ore"),cap=Number(node.settings.capacity??BUFFER_CAPACITY);
-      const amount=Math.min(Number(node.settings.outputRate??2),Math.max(0,cap-total(node.inventory)));
+      const amount=Math.min(Number(node.settings.outputRate??2)*productionMultiplier,Math.max(0,cap-total(node.inventory)));
       if(amount>0){node.inventory[id]=(node.inventory[id]??0)+amount;node.produced+=amount;produced+=amount;node.status="running";}else node.status="blocked";
       continue;
     }
     if(node.kind==="storage"){node.status=total(node.inventory)>=Number(node.settings.capacity??BUFFER_CAPACITY)?"blocked":"idle";continue;}
     if(!recipe){node.status="idle";continue;}
-    if(node.progress>0){node.progress--;if(node.progress===0){node.inventory[recipe.output]=(node.inventory[recipe.output]??0)+recipe.amount;node.produced+=recipe.amount;produced+=recipe.amount;}node.status="running";continue;}
+    if(node.progress>0){node.progress--;if(node.progress===0){node.inventory[recipe.output]=(node.inventory[recipe.output]??0)+outputAmount(recipe);node.produced+=outputAmount(recipe);produced+=outputAmount(recipe);}node.status="running";continue;}
     const hasInputs=Object.entries(recipe.inputs).every(([id,n])=>(node.inventory[id]??0)>=n);
     const consumed=Object.values(recipe.inputs).reduce((sum,n)=>sum+n,0);
-    if(hasInputs&&total(node.inventory)-consumed+recipe.amount<=Number(node.settings.capacity??BUFFER_CAPACITY)){
+    if(hasInputs&&total(node.inventory)-consumed+outputAmount(recipe)<=Number(node.settings.capacity??BUFFER_CAPACITY)){
       for(const [id,n]of Object.entries(recipe.inputs)){node.inventory[id]-=n;node.consumed+=n;}
       node.progress=recipe.duration-1;node.status="running";
       if(node.progress===0){node.inventory[recipe.output]=(node.inventory[recipe.output]??0)+recipe.amount;node.produced+=recipe.amount;produced+=recipe.amount;}

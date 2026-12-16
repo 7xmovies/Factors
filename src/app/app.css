@@ -149,3 +149,6 @@
   .power-market .power-export-toggle { flex:1 1 100%; justify-content:space-between; }
   .power-market-account { flex:1 1 100%; }
 }
+
+/* M4.3 battery storage controls */
+.runtime-summary { overflow-wrap:anywhere; }

@@ -23,7 +23,7 @@ const BUFFER_CAPACITY = 100;
 const RECIPES: Partial<Record<MachineKind, { inputs: Record<string, number>; output: string; amount: number; duration: number }>> = {
   smelter: { inputs: { iron_ore: 3, coal: 1 }, output: "iron_ingot", amount: 2, duration: 5 },
   refinery: { inputs: { crude_oil: 2, water: 1 }, output: "chemical_feedstock", amount: 2, duration: 5 },
-  assembler: { inputs: { copper_ingot: 1, silicon: 1 }, output: "electric_motor", amount: 1, duration: 8 },
+  assembler: { inputs: { iron_ingot: 1, chemical_feedstock: 1 }, output: "electric_motor", amount: 1, duration: 8 },
 };
 const INPUT_ACCEPTS: Record<string, string[]> = {
   ore: ["iron_ore"], fuel: ["coal"], crude: ["crude_oil"], water: ["water"],

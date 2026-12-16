@@ -155,3 +155,8 @@
 
 .runtime-charging { color:#80c9ed; }
 .runtime-full { color:#a8dfb8; }
+
+/* M4.4 smart grid controls */
+.power-market .power-export-toggle { min-width:145px; }
+.runtime-power-saved { color:#e8bc78; }
+@media(max-width:760px) { .power-market .power-export-toggle { flex:1 1 100%; } }

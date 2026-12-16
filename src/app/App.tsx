@@ -10,7 +10,7 @@ type Panel = "workspace" | "research" | "contracts";
 type NodeKind = "mine" | "smelter" | "refinery" | "storage" | "generator" | "assembler";
 type WorkspaceNode = { id: string; kind: NodeKind; title: string; x: number; y: number; inputs: NodePort[]; outputs: NodePort[]; settings: Record<string, string | number | boolean> };
 const NODE_DEFS: { kind: NodeKind; title: string; category: string; icon: string; inputs: string[]; outputs: string[] }[] = [
-  { kind: "mine", title: "Ore extractor", category: "Extraction", icon: "⛏", inputs: [], outputs: ["ore"] },
+  { kind: "mine", title: "Resource extractor", category: "Extraction", icon: "⛏", inputs: [], outputs: ["resource"] },
   { kind: "smelter", title: "Smelter", category: "Processing", icon: "♨", inputs: ["ore", "fuel"], outputs: ["ingot"] },
   { kind: "refinery", title: "Chemical refinery", category: "Processing", icon: "⚗", inputs: ["crude", "water"], outputs: ["chemicals"] },
   { kind: "storage", title: "Storage silo", category: "Logistics", icon: "▤", inputs: ["material"], outputs: ["material"] },
@@ -139,7 +139,7 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
     <div className="workspace-view">
       <div className="panel-title-row"><div><div className="eyebrow">CORPORATION / NETWORK DESIGN</div><h1>Industrial workspace</h1><p>Place machines, move them around and connect production ports.</p></div><div className="workspace-actions"><button className="simulation-button" onClick={() => setRunning((value) => !value)}>{running ? "Ⅱ Pause" : "▶ Run"}</button><button className="secondary-button" onClick={stepOnce} disabled={running}>Step</button><span className="simulation-readout">TICK {simulation.tick} · MADE {simulation.totalProduced.toFixed(0)} · POWER {simulation.powerGenerated} MW · USED {simulation.powerConsumed} MW · CR {simulation.creditsEarned.toFixed(0)}</span><button className="secondary-button" onClick={() => { setNodes([]); setConnections([]); setSelectedId(null); setPendingPort(null); setRunning(false); setSimulation(createSimulationState([])); }}>Clear canvas</button><button className="primary-button" onClick={() => addNode("mine")}>＋ Add node</button></div></div>
       <div className="editor-layout">
-        <aside className="node-library"><div className="tool-heading">NODE LIBRARY</div><p>Tap a machine to place it.</p>{NODE_DEFS.map((def) => <button className="library-node" key={def.kind} onClick={() => addNode(def.kind)}><span>{def.icon}</span><span><strong>{def.title}</strong><small>{def.category}</small></span><b>＋</b></button>)}</aside>
+        <aside className="node-library"><div className="tool-heading">NODE LIBRARY</div><p>Tap a machine to place it. Set an extractor to coal to supply fuel inputs.</p>{NODE_DEFS.map((def) => <button className="library-node" key={def.kind} onClick={() => addNode(def.kind)}><span>{def.icon}</span><span><strong>{def.title}</strong><small>{def.category}</small></span><b>＋</b></button>)}</aside>
         <div className="canvas-frame interactive-canvas" onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={stopPointer} onPointerCancel={stopPointer} onWheel={(event) => { event.preventDefault(); setScale((value) => Math.min(1.6, Math.max(.55, value + (event.deltaY < 0 ? .08 : -.08)))); }}>
           <div className={`canvas-grid ${snap ? "grid-visible" : "grid-hidden"}`} />
           <div className="canvas-world" style={canvasStyle}>

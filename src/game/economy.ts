@@ -49,7 +49,7 @@ export function applyEconomyTransaction(
   const balance = transaction.type === "income" ? state.balance + amount : state.balance - amount;
   const entry: EconomyTransaction = {
     ...transaction,
-    id: `tx-${transaction.tick}-${state.transactions.length + 1}`,
+    id: `tx-${transaction.tick}-${state.lifetimeIncome}-${state.lifetimeExpenses}-${state.balance}`,
     amount,
     balanceAfter: balance,
   };

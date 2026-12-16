@@ -9,7 +9,7 @@ export interface RuntimeNode {
 }
 export interface SimulationState {
   tick:number; nodes:RuntimeNode[]; totalProduced:number; totalTransferred:number;
-  powerGenerated:number; powerConsumed:number; powerImported:number; creditsEarned:number; creditsSpent:number; creditsBalance:number;
+  powerGenerated:number; powerConsumed:number; powerImported:number; creditsEarned:number; creditsSpent:number;
 }
 type Recipe={inputs:Record<string,number>;output:string;amount:number;duration:number;power:number};
 const RECIPES:Record<string,Recipe>={
@@ -35,7 +35,7 @@ function outputResource(node:RuntimeNode):string|undefined{
   return Object.keys(node.inventory).find(id=>(node.inventory[id]??0)>0);
 }
 export function createSimulationState(nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
-  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,creditsEarned:0,creditsSpent:0,creditsBalance:5000};
+  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,creditsEarned:0,creditsSpent:0};
 }
 export function syncSimulationNodes(state:SimulationState,nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
   const old=new Map(state.nodes.map(n=>[n.id,n]));
@@ -57,8 +57,7 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   let produced=0,powerGenerated=0,powerConsumed=0,creditsEarned=0;
   const requestedImport=Math.max(0,importPowerMW);
   const unitPrice=Math.max(0,powerPricePerMW);
-  const affordableImport=unitPrice===0?requestedImport:state.creditsBalance/unitPrice;
-  const imported=Math.min(requestedImport,Math.max(0,affordableImport));
+  const imported=requestedImport;
   const creditsSpent=imported*unitPrice;
   // Build the shared power pool first so production is scheduled against real available MW.
   for(const node of nodes)if(node.enabled&&node.kind==="generator"){
@@ -94,6 +93,6 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   for(const node of nodes)if(node.kind==="storage"&&node.enabled&&node.settings.sellSurplus===true){
     for(const [id,n]of Object.entries(node.inventory)){const sold=Math.min(n,Number(node.settings.sellRate??2));node.inventory[id]-=sold;creditsEarned+=sold*price(id);}
   }
-  return {tick:state.tick+1,nodes,totalProduced:state.totalProduced+produced,totalTransferred:state.totalTransferred+transferred,powerGenerated:state.powerGenerated+powerGenerated,powerConsumed:state.powerConsumed+powerConsumed,powerImported:state.powerImported+imported,creditsEarned:state.creditsEarned+creditsEarned,creditsSpent:state.creditsSpent+creditsSpent,creditsBalance:Math.max(0,state.creditsBalance-creditsSpent)+creditsEarned};
+  return {tick:state.tick+1,nodes,totalProduced:state.totalProduced+produced,totalTransferred:state.totalTransferred+transferred,powerGenerated:state.powerGenerated+powerGenerated,powerConsumed:state.powerConsumed+powerConsumed,powerImported:state.powerImported+imported,creditsEarned:state.creditsEarned+creditsEarned,creditsSpent:state.creditsSpent+creditsSpent};
 }
 function price(id:string){return ({iron_ingot:18,copper_ingot:24,aluminium:22,steel:30,chemical_feedstock:16,polymer_resin:26,electric_motor:75,circuit_board:90}as Record<string,number>)[id]??5;}

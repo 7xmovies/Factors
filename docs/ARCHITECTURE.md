@@ -27,7 +27,7 @@ Industries reference resource IDs. Recipes reference machine and resource IDs. M
 
 - M0: Repository and application foundation.
 - M1: Interactive workspace, node library, movable nodes, ports, wires, pan/zoom and inspector.
-- M2: Graph validation and deterministic resource simulation.
+- M2: Deterministic fixed-step resource simulation, machine inventories, recipe processing, transfers, and production feedback (starter implementation).
 - M3: Multi-industry recipes, power, storage and economy.
 - M4: Research, contracts, idle progression and save system.
 - M5: Capacitor Android packaging and device testing.

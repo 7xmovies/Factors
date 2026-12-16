@@ -32,7 +32,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="NODEWORKS home"><span className="brand-mark">N</span><span>NODE<span className="brand-accent">WORKS</span></span></a>
         <div className="topbar-center"><span className="status-dot" /> WORKSPACE ENGINE <span className="version">M3</span></div>
-        <div className="topbar-right"><span className="credits-label">CREDITS</span><strong>5,000</strong><button className="avatar" aria-label="Player profile">P</button></div>
+        <div className="topbar-right"><span className="credits-label">ECONOMY</span><strong>LIVE</strong><button className="avatar" aria-label="Player profile">P</button></div>
       </header>
       <section className="metrics">
         <Metric label="CORPORATION" value="New venture" detail="Level 01" />

@@ -34,7 +34,7 @@ export interface PowerDispatchConfig {
 }
 const total=(inventory:Record<string,number>)=>Object.values(inventory).reduce((sum,n)=>sum+n,0);
 const recipeFor=(node:RuntimeNode)=>RECIPES[String(node.settings.recipeId??DEFAULT_RECIPE[node.kind]??"")];
-const allowed:Record<string,string[]>={ore:["iron_ore","copper_ore","bauxite","quartz","iron_ingot"],fuel:["coal"],crude:["crude_oil","chemical_feedstock"],water:["water"],metal:["iron_ingot","copper_ingot","aluminium","steel"],components:["chemical_feedstock","polymer_resin","silicon","circuit_board","electric_motor"],material:[]};
+const allowed:Record<string,string[]>={ore:["iron_ore","copper_ore","bauxite","quartz","iron_ingot"],fuel:["coal","natural_gas"],crude:["crude_oil","chemical_feedstock"],water:["water"],metal:["iron_ingot","copper_ingot","aluminium","steel"],components:["chemical_feedstock","polymer_resin","silicon","circuit_board","electric_motor"],material:[]};
 function accepts(kind:MachineKind,portId:string,resourceId:string){return kind==="storage"||(allowed[portId]??[]).includes(resourceId);}
 function outputResource(node:RuntimeNode):string|undefined{
   if(node.kind==="mine")return String(node.settings.resourceId??"iron_ore");

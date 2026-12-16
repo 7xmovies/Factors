@@ -97,7 +97,7 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
   const [exportPricePerMW, setExportPricePerMW] = useState(1);
   const [peakDemandLimitMW, setPeakDemandLimitMW] = useState(0);
   const [powerSavingEnabled, setPowerSavingEnabled] = useState(false);
-  const [simulation, setSimulation = useState(() => createSimulationState([]));
+  const [simulation, setSimulation] = useState(() => createSimulationState([]));
   const simulationRef = useRef(simulation);
   const [economy, setEconomy] = useState(() => createEconomyState(5000));
   const advanceSimulation = () => {

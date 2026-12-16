@@ -151,7 +151,7 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     if(hasInputs&&total(node.inventory)-consumed+outputAmount(recipe)<=Number(node.settings.capacity??BUFFER_CAPACITY)){
       for(const [id,n]of Object.entries(recipe.inputs)){node.inventory[id]-=n;node.consumed+=n;}
       node.progress=recipe.duration-1;node.status="running";
-      if(node.progress===0){node.inventory[recipe.output]=(node.inventory[recipe.output]??0)+recipe.amount;node.produced+=recipe.amount;produced+=recipe.amount;}
+      if(node.progress===0){node.inventory[recipe.output]=(node.inventory[recipe.output]??0)+outputAmount(recipe);node.produced+=outputAmount(recipe);produced+=outputAmount(recipe);}
     }else node.status="blocked";
   }
   for(const node of nodes)if(node.kind==="storage"&&node.enabled&&node.settings.sellSurplus===true){

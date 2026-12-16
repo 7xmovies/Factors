@@ -1,6 +1,6 @@
 import type { NodeConnection } from "./types";
 
-export type MachineKind = "mine" | "smelter" | "refinery" | "storage" | "generator" | "assembler";
+export type MachineKind = "mine" | "smelter" | "refinery" | "storage" | "generator" | "gas_generator" | "solar_plant" | "wind_turbine" | "assembler";
 export interface RuntimeNode {
   id:string; kind:MachineKind; enabled:boolean; settings:Record<string,string|number|boolean>;
   inventory:Record<string,number>; progress:number;
@@ -9,7 +9,7 @@ export interface RuntimeNode {
 }
 export interface SimulationState {
   tick:number; nodes:RuntimeNode[]; totalProduced:number; totalTransferred:number;
-  powerGenerated:number; powerConsumed:number; powerImported:number; creditsEarned:number; creditsSpent:number;
+  powerGenerated:number; powerConsumed:number; powerImported:number; powerExported:number; powerExportRevenue:number; creditsEarned:number; creditsSpent:number;
 }
 type Recipe={inputs:Record<string,number>;output:string;amount:number;duration:number;power:number};
 const RECIPES:Record<string,Recipe>={
@@ -25,6 +25,13 @@ const RECIPES:Record<string,Recipe>={
 };
 const DEFAULT_RECIPE:Partial<Record<MachineKind,string>>={smelter:"iron_smelting",refinery:"chemical_refining",assembler:"motor_assembly"};
 const BUFFER_CAPACITY=100;
+export interface PowerDispatchConfig {
+  maxImportMW?: number;
+  importPricePerMW?: number;
+  exportEnabled?: boolean;
+  maxExportMW?: number;
+  exportPricePerMW?: number;
+}
 const total=(inventory:Record<string,number>)=>Object.values(inventory).reduce((sum,n)=>sum+n,0);
 const recipeFor=(node:RuntimeNode)=>RECIPES[String(node.settings.recipeId??DEFAULT_RECIPE[node.kind]??"")];
 const allowed:Record<string,string[]>={ore:["iron_ore","copper_ore","bauxite","quartz","iron_ingot"],fuel:["coal"],crude:["crude_oil","chemical_feedstock"],water:["water"],metal:["iron_ingot","copper_ingot","aluminium","steel"],components:["chemical_feedstock","polymer_resin","silicon","circuit_board","electric_motor"],material:[]};
@@ -35,18 +42,18 @@ function outputResource(node:RuntimeNode):string|undefined{
   return Object.keys(node.inventory).find(id=>(node.inventory[id]??0)>0);
 }
 export function createSimulationState(nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
-  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,creditsEarned:0,creditsSpent:0};
+  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,powerExported:0,powerExportRevenue:0,creditsEarned:0,creditsSpent:0};
 }
 export function syncSimulationNodes(state:SimulationState,nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
   const old=new Map(state.nodes.map(n=>[n.id,n]));
   return {...state,nodes:nodes.map(n=>{const prior=old.get(n.id);return prior?{...prior,kind:n.kind,settings:{...prior.settings,...n.settings},enabled:n.settings.enabled!==false}:{id:n.id,kind:n.kind,enabled:n.settings.enabled!==false,settings:{...n.settings},inventory:{},progress:0,status:"idle" as const,produced:0,consumed:0,powerUsed:0};})};
 }
-export function stepSimulation(state:SimulationState,connections:NodeConnection[],importPowerMW=0,powerPricePerMW=2):SimulationState{
+export function stepSimulation(state:SimulationState,connections:NodeConnection[],powerConfig:PowerDispatchConfig={}):SimulationState{
   const nodes=state.nodes.map(n=>({...n,inventory:{...n.inventory},settings:{...n.settings},powerUsed:0}));
   const byId=new Map(nodes.map(n=>[n.id,n]));let transferred=0;
   for(const edge of connections){
     const source=byId.get(edge.fromNodeId),target=byId.get(edge.toNodeId);
-    if(!source||!target||!source.enabled||!target.enabled||source.kind==="generator")continue;
+    if(!source||!target||!source.enabled||!target.enabled||["generator","gas_generator","solar_plant","wind_turbine"].includes(source.kind))continue;
     const resource=edge.resourceId??outputResource(source);if(!resource||!accepts(target.kind,edge.toPortId,resource))continue;
     const available=source.inventory[resource]??0,capacity=Number(target.settings.capacity??BUFFER_CAPACITY);
     const room=Math.max(0,capacity-total(target.inventory));
@@ -55,23 +62,43 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     source.inventory[resource]=available-amount;target.inventory[resource]=(target.inventory[resource]??0)+amount;transferred+=amount;
   }
   let produced=0,powerGenerated=0,powerConsumed=0,creditsEarned=0;
-  const requestedImport=Math.max(0,importPowerMW);
-  const unitPrice=Math.max(0,powerPricePerMW);
-  const imported=requestedImport;
-  const creditsSpent=imported*unitPrice;
-  // Build the shared power pool first so production is scheduled against real available MW.
-  for(const node of nodes)if(node.enabled&&node.kind==="generator"){
-    const fuel=Number(node.settings.fuelPerTick??1);
-    if((node.inventory.coal??0)>=fuel){node.inventory.coal-=fuel;node.consumed+=fuel;powerGenerated+=Number(node.settings.outputMW??5);node.status="running";}
-    else node.status="blocked";
+  const maxImportMW=Math.max(0,Number(powerConfig.maxImportMW??0));
+  const importPrice=Math.max(0,Number(powerConfig.importPricePerMW??2));
+  const maxExportMW=Math.max(0,Number(powerConfig.maxExportMW??0));
+  const exportPrice=Math.max(0,Number(powerConfig.exportPricePerMW??1));
+  let imported=0;
+  // Local plants dispatch first. Renewable output varies deterministically with simulation time.
+  for(const node of nodes)if(node.enabled){
+    if(node.kind==="generator"||node.kind==="gas_generator"){
+      const fuelId=node.kind==="generator"?"coal":"natural_gas";
+      const fuel=Number(node.settings.fuelPerTick??1);
+      if((node.inventory[fuelId]??0)>=fuel){
+        node.inventory[fuelId]-=fuel;node.consumed+=fuel;
+        powerGenerated+=Math.max(0,Number(node.settings.outputMW??(node.kind==="generator"?5:7)));
+        node.status="running";
+      }else node.status="blocked";
+    }else if(node.kind==="solar_plant"){
+      const daylight=Math.max(0,Math.sin(((state.tick%24)/24)*Math.PI));
+      const output=Math.max(0,Number(node.settings.outputMW??8))*daylight;
+      powerGenerated+=output;node.status=output>0.05?"running":"idle";
+    }else if(node.kind==="wind_turbine"){
+      const windFactor=0.35+0.45*(0.5+0.5*Math.sin((state.tick/7)*Math.PI));
+      const output=Math.max(0,Number(node.settings.outputMW??6))*windFactor;
+      powerGenerated+=output;node.status="running";
+    }
   }
-  let availablePower=powerGenerated+imported;
+  let availablePower=powerGenerated;
   for(const node of nodes){
     if(!node.enabled){node.status="disabled";continue;}
-    if(node.kind==="generator")continue;
+    if(["generator","gas_generator","solar_plant","wind_turbine"].includes(node.kind))continue;
     const recipe=recipeFor(node);
     const demand=node.kind==="mine"?1:node.kind==="storage"?0:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
-    if(demand>availablePower){node.status="no-power";continue;}
+    if(demand>availablePower){
+      const shortage=demand-availablePower;
+      const gridSupply=Math.min(shortage,Math.max(0,maxImportMW-imported));
+      imported+=gridSupply;availablePower+=gridSupply;
+    }
+    if(demand>availablePower+1e-9){node.status="no-power";continue;}
     availablePower-=demand;node.powerUsed=demand;powerConsumed+=demand;
     if(node.kind==="mine"){
       const id=String(node.settings.resourceId??"iron_ore"),cap=Number(node.settings.capacity??BUFFER_CAPACITY);
@@ -93,6 +120,9 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   for(const node of nodes)if(node.kind==="storage"&&node.enabled&&node.settings.sellSurplus===true){
     for(const [id,n]of Object.entries(node.inventory)){const sold=Math.min(n,Number(node.settings.sellRate??2));node.inventory[id]-=sold;creditsEarned+=sold*price(id);}
   }
-  return {tick:state.tick+1,nodes,totalProduced:state.totalProduced+produced,totalTransferred:state.totalTransferred+transferred,powerGenerated:state.powerGenerated+powerGenerated,powerConsumed:state.powerConsumed+powerConsumed,powerImported:state.powerImported+imported,creditsEarned:state.creditsEarned+creditsEarned,creditsSpent:state.creditsSpent+creditsSpent};
+  const exported=powerConfig.exportEnabled===true?Math.min(availablePower,maxExportMW):0;
+  const creditsSpent=imported*importPrice;
+  const exportRevenue=exported*exportPrice;
+  return {tick:state.tick+1,nodes,totalProduced:state.totalProduced+produced,totalTransferred:state.totalTransferred+transferred,powerGenerated:state.powerGenerated+powerGenerated,powerConsumed:state.powerConsumed+powerConsumed,powerImported:state.powerImported+imported,powerExported:state.powerExported+exported,powerExportRevenue:state.powerExportRevenue+exportRevenue,creditsEarned:state.creditsEarned+creditsEarned,creditsSpent:state.creditsSpent+creditsSpent};
 }
 function price(id:string){return ({iron_ingot:18,copper_ingot:24,aluminium:22,steel:30,chemical_feedstock:16,polymer_resin:26,electric_motor:75,circuit_board:90}as Record<string,number>)[id]??5;}

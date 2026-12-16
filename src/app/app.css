@@ -160,3 +160,49 @@
 .power-market .power-export-toggle { min-width:145px; }
 .runtime-power-saved { color:#e8bc78; }
 @media(max-width:760px) { .power-market .power-export-toggle { flex:1 1 100%; } }
+
+/* M5 research and technology progression */
+.library-node:disabled { opacity:.62; cursor:not-allowed; border-color:#3a4249; }
+.library-node-locked { background:#1a2229; }
+.library-node-locked>span:first-child { color:#87939d; background:#252d34; }
+.library-node-locked b { color:#a1abb2; font:7px 'DM Mono',monospace; }
+.research-view { max-width:1200px; margin:0 auto; }
+.research-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:18px; }
+.research-heading h1 { margin:0; font-size:clamp(22px,2.5vw,30px); letter-spacing:-.7px; }
+.research-heading p { max-width:620px; margin:8px 0 0; color:var(--muted); font-size:12px; line-height:1.6; }
+.research-wallet { min-width:130px; padding:12px 15px; border:1px solid #6c5739; border-radius:9px; background:#2a261f; display:flex; flex-direction:column; gap:4px; }
+.research-wallet strong { color:#f0c17c; font:700 22px 'DM Mono',monospace; }
+.research-wallet small { color:#a99677; font:8px 'DM Mono',monospace; letter-spacing:1px; }
+.research-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-bottom:12px; }
+.research-summary>div { display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid var(--line); border-radius:8px; background:#171f26; }
+.research-summary span { color:#84919d; font:8px 'DM Mono',monospace; letter-spacing:1px; }
+.research-summary strong { color:#e7edf1; font:600 16px 'DM Mono',monospace; }
+.research-explainer { margin:0 0 15px; padding:11px 13px; border:1px solid #3b4b50; border-radius:7px; color:#aabac1; background:#1a282b; font-size:10px; line-height:1.5; }
+.technology-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.technology-card { min-width:0; display:flex; flex-direction:column; padding:14px; border:1px solid #394650; border-radius:9px; background:#192229; }
+.technology-card.technology-unlocked { border-color:#496b58; background:#1b2a25; }
+.technology-card.technology-available { border-color:#806640; }
+.technology-card-top,.technology-card-bottom { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.technology-index,.technology-sector { color:#81909b; font:8px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.7px; }
+.technology-sector { text-align:right; }
+.technology-card h3 { margin:13px 0 5px; color:#e6edf1; font-size:14px; }
+.technology-card p { min-height:34px; margin:0; color:#95a3ad; font-size:10px; line-height:1.55; }
+.technology-effects { display:flex; flex-wrap:wrap; gap:5px; margin:12px 0; }
+.technology-effects span { padding:5px 7px; border:1px solid #3d4c55; border-radius:5px; color:#b6c4cb; background:#202d35; font-size:8px; }
+.technology-card-bottom { align-items:flex-end; margin-top:auto; padding-top:10px; border-top:1px solid #35414a; }
+.technology-card-bottom>div { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.technology-card-bottom strong { color:#e4c18a; font:10px 'DM Mono',monospace; }
+.technology-card-bottom small { color:#82909b; font-size:8px; line-height:1.4; }
+.technology-card-bottom button { min-width:82px; padding:8px 10px; border:1px solid #9a713c; border-radius:6px; color:#241a0e; background:#c9944e; font-size:9px; font-weight:700; }
+.technology-card-bottom button:disabled { border-color:#46515a; color:#7e8a93; background:#2a343c; cursor:not-allowed; }
+.technology-check { color:#8bd1a5; font:8px 'DM Mono',monospace; white-space:nowrap; }
+@media(max-width:760px) {
+  .research-heading { flex-direction:column; }
+  .research-wallet { width:100%; }
+  .technology-grid { grid-template-columns:1fr; }
+  .technology-card p { min-height:0; }
+  .research-summary { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .research-summary>div { padding:9px 7px; }
+  .research-summary strong { font-size:12px; }
+  .research-summary span { font-size:7px; }
+}

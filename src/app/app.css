@@ -152,3 +152,6 @@
 
 /* M4.3 battery storage controls */
 .runtime-summary { overflow-wrap:anywhere; }
+
+.runtime-charging { color:#80c9ed; }
+.runtime-full { color:#a8dfb8; }

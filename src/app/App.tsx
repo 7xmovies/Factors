@@ -1,7 +1,8 @@
-import { useMemo, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { INDUSTRIES } from "../content/industries";
 import { RESOURCES } from "../content/resources";
 import type { NodeConnection, NodePort } from "../game/types";
+import { createSimulationState, stepSimulation, syncSimulationNodes } from "../game/simulation";
 import "./app.css";
 
 type Panel = "workspace" | "research" | "contracts";
@@ -18,7 +19,7 @@ const NODE_DEFS: { kind: NodeKind; title: string; category: string; icon: string
 const makePort = (id: string, direction: "input" | "output"): NodePort => ({ id, direction, maxRate: 10 });
 const makeNode = (kind: NodeKind, x: number, y: number, index: number): WorkspaceNode => {
   const def = NODE_DEFS.find((item) => item.kind === kind)!;
-  return { id: `node-${index}`, kind, title: def.title, x, y, inputs: def.inputs.map((id) => makePort(id, "input")), outputs: def.outputs.map((id) => makePort(id, "output")), settings: { enabled: true, priority: 1 } };
+  return { id: `node-${index}`, kind, title: def.title, x, y, inputs: def.inputs.map((id) => makePort(id, "input")), outputs: def.outputs.map((id) => makePort(id, "output")), settings: { enabled: true, priority: 1, ...(kind === "mine" ? { resourceId: "iron_ore" } : {}) } };
 };
 
 export default function App() {
@@ -78,6 +79,16 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
   const [dragNode, setDragNode] = useState<{ id: string; pointerX: number; pointerY: number; x: number; y: number } | null>(null);
   const [pan, setPan] = useState<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
   const [nextId, setNextId] = useState(1);
+  const [running, setRunning] = useState(false);
+  const [simulation, setSimulation] = useState(() => createSimulationState([]));
+  useEffect(() => { setSimulation((current) => syncSimulationNodes(current, nodes)); }, [nodes]);
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => setSimulation((current) => stepSimulation(current, connections)), 1000);
+    return () => window.clearInterval(timer);
+  }, [running, connections]);
+  const runtimeById = new Map(simulation.nodes.map((node) => [node.id, node]));
+  const stepOnce = () => setSimulation((current) => stepSimulation(current, connections));
   const selected = nodes.find((node) => node.id === selectedId) ?? null;
   const addNode = (kind: NodeKind) => {
     const node = makeNode(kind, 90 + (nodes.length % 3) * 35, 75 + (nodes.length % 4) * 35, nextId);
@@ -121,7 +132,7 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
   const canvasStyle = { transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` } as CSSProperties;
   return (
     <div className="workspace-view">
-      <div className="panel-title-row"><div><div className="eyebrow">CORPORATION / NETWORK DESIGN</div><h1>Industrial workspace</h1><p>Place machines, move them around and connect production ports.</p></div><div className="workspace-actions"><button className="secondary-button" onClick={() => { setNodes([]); setConnections([]); setSelectedId(null); setPendingPort(null); }}>Clear canvas</button><button className="primary-button" onClick={() => addNode("mine")}>＋ Add node</button></div></div>
+      <div className="panel-title-row"><div><div className="eyebrow">CORPORATION / NETWORK DESIGN</div><h1>Industrial workspace</h1><p>Place machines, move them around and connect production ports.</p></div><div className="workspace-actions"><button className="simulation-button" onClick={() => setRunning((value) => !value)}>{running ? "Ⅱ Pause" : "▶ Run"}</button><button className="secondary-button" onClick={stepOnce} disabled={running}>Step</button><span className="simulation-readout">TICK {simulation.tick} · MADE {simulation.totalProduced.toFixed(0)} · POWER {simulation.powerGenerated} MW</span><button className="secondary-button" onClick={() => { setNodes([]); setConnections([]); setSelectedId(null); setPendingPort(null); setRunning(false); setSimulation(createSimulationState([])); }}>Clear canvas</button><button className="primary-button" onClick={() => addNode("mine")}>＋ Add node</button></div></div>
       <div className="editor-layout">
         <aside className="node-library"><div className="tool-heading">NODE LIBRARY</div><p>Tap a machine to place it.</p>{NODE_DEFS.map((def) => <button className="library-node" key={def.kind} onClick={() => addNode(def.kind)}><span>{def.icon}</span><span><strong>{def.title}</strong><small>{def.category}</small></span><b>＋</b></button>)}</aside>
         <div className="canvas-frame interactive-canvas" onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={stopPointer} onPointerCancel={stopPointer} onWheel={(event) => { event.preventDefault(); setScale((value) => Math.min(1.6, Math.max(.55, value + (event.deltaY < 0 ? .08 : -.08)))); }}>
@@ -132,7 +143,7 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
               const def = NODE_DEFS.find((item) => item.kind === node.kind)!;
               return <article key={node.id} className={`machine-node ${selectedId === node.id ? "focused" : ""}`} style={{ left: node.x, top: node.y }} onPointerDown={(event) => { event.stopPropagation(); setSelectedId(node.id); setDragNode({ id: node.id, pointerX: event.clientX, pointerY: event.clientY, x: node.x, y: node.y }); (event.currentTarget.parentElement?.parentElement as HTMLElement)?.setPointerCapture?.(event.pointerId); }}>
                 <header><span>{def.icon}</span><strong>{node.title}</strong><button aria-label={`Select ${node.title}`} onClick={(event) => { event.stopPropagation(); setSelectedId(node.id); }}>···</button></header>
-                <div className="node-body"><div className="node-port-list">{node.inputs.map((port) => <button key={port.id} className="port-row input-port" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); handlePort(node, port); }}><i />{port.id}</button>)}</div><span className="node-state">{node.settings.enabled ? "READY" : "DISABLED"}</span><div className="node-port-list output-list">{node.outputs.map((port) => <button key={port.id} className={`port-row output-port ${pendingPort?.nodeId === node.id && pendingPort.portId === port.id ? "port-pending" : ""}`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); handlePort(node, port); }}>{port.id}<i /></button>)}</div></div>
+                <div className="node-body"><div className="node-port-list">{node.inputs.map((port) => <button key={port.id} className="port-row input-port" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); handlePort(node, port); }}><i />{port.id}</button>)}</div><span className={`node-state runtime-${runtimeById.get(node.id)?.status ?? "idle"}`}>{runtimeById.get(node.id)?.status?.toUpperCase() ?? "IDLE"}</span><div className="node-port-list output-list">{node.outputs.map((port) => <button key={port.id} className={`port-row output-port ${pendingPort?.nodeId === node.id && pendingPort.portId === port.id ? "port-pending" : ""}`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); handlePort(node, port); }}>{port.id}<i /></button>)}</div></div>
               </article>;
             })}
           </div>
@@ -140,7 +151,7 @@ function Workspace({ industry }: { industry: (typeof INDUSTRIES)[number] }) {
           <div className="canvas-toolbar"><button onClick={() => setScale((value) => Math.max(.55, value - .1))}>−</button><span>{Math.round(scale * 100)}%</span><button onClick={() => setScale((value) => Math.min(1.6, value + .1))}>＋</button><button onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>Reset</button></div>
           <div className="canvas-coordinate">{nodes.length} NODES · {connections.length} CONNECTIONS</div>
         </div>
-        <aside className="inspector"><div className="tool-heading">INSPECTOR</div>{selected ? <><div className="inspector-name"><span>{NODE_DEFS.find((item) => item.kind === selected.kind)?.icon}</span><div><strong>{selected.title}</strong><small>{selected.id}</small></div></div><label className="field-label">NODE NAME<input value={selected.title} onChange={(event) => updateNode(selected.id, { title: event.target.value })} /></label><label className="toggle-row"><span>Enabled</span><input type="checkbox" checked={Boolean(selected.settings.enabled)} onChange={(event) => updateNode(selected.id, { settings: { ...selected.settings, enabled: event.target.checked } })} /></label><label className="field-label">PRIORITY<input type="number" min="1" max="10" value={Number(selected.settings.priority ?? 1)} onChange={(event) => updateNode(selected.id, { settings: { ...selected.settings, priority: Number(event.target.value) } })} /></label><div className="inspector-actions"><button onClick={duplicateSelected}>Duplicate</button><button className="danger-action" onClick={removeSelected}>Delete</button></div></> : <div className="inspector-empty">Select a machine on the canvas to edit its settings.</div>}<div className="snap-setting"><label><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Snap to grid</label><small>Grid spacing: 20 units</small></div></aside>
+        <aside className="inspector"><div className="tool-heading">INSPECTOR</div>{selected ? <><div className="inspector-name"><span>{NODE_DEFS.find((item) => item.kind === selected.kind)?.icon}</span><div><strong>{selected.title}</strong><small>{selected.id}</small></div></div><label className="field-label">NODE NAME<input value={selected.title} onChange={(event) => updateNode(selected.id, { title: event.target.value })} /></label><label className="toggle-row"><span>Enabled</span><input type="checkbox" checked={Boolean(selected.settings.enabled)} onChange={(event) => updateNode(selected.id, { settings: { ...selected.settings, enabled: event.target.checked } })} /></label><label className="field-label">PRIORITY<input type="number" min="1" max="10" value={Number(selected.settings.priority ?? 1)} onChange={(event) => updateNode(selected.id, { settings: { ...selected.settings, priority: Number(event.target.value) } })} /></label>{selected.kind === "mine" && <label className="field-label">EXTRACTION RESOURCE<select value={String(selected.settings.resourceId ?? "iron_ore")} onChange={(event) => updateNode(selected.id, { settings: { ...selected.settings, resourceId: event.target.value } })}><option value="iron_ore">Iron ore</option><option value="coal">Coal</option><option value="crude_oil">Crude oil</option><option value="water">Water</option></select></label>}<div className="runtime-summary">Produced: {runtimeById.get(selected.id)?.produced ?? 0}<br/>Consumed: {runtimeById.get(selected.id)?.consumed ?? 0}</div><div className="inspector-actions"><button onClick={duplicateSelected}>Duplicate</button><button className="danger-action" onClick={removeSelected}>Delete</button></div></> : <div className="inspector-empty">Select a machine on the canvas to edit its settings.</div>}<div className="snap-setting"><label><input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} /> Snap to grid</label><small>Grid spacing: 20 units</small></div></aside>
       </div>
       <div className="industry-detail"><div><span className="eyebrow">SELECTED INDUSTRY</span><h3>{industry.icon} {industry.name}</h3><p>{industry.description}</p></div><div className="resource-chips">{industry.resourceIds.map((id) => { const resource = RESOURCES.find((item) => item.id === id); return resource ? <span key={id} className="resource-chip">{resource.name}</span> : null; })}</div></div>
       {pendingPort && <div className="connection-hint">Output selected — choose an input port to connect. <button onClick={() => setPendingPort(null)}>Cancel</button></div>}

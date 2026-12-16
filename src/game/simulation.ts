@@ -15,7 +15,7 @@ type Recipe={inputs:Record<string,number>;output:string;amount:number;duration:n
 const RECIPES:Record<string,Recipe>={
   iron_smelting:{inputs:{iron_ore:3,coal:1},output:"iron_ingot",amount:2,duration:5,power:4},
   copper_smelting:{inputs:{copper_ore:3,coal:1},output:"copper_ingot",amount:2,duration:5,power:4},
-  aluminium_refining:{inputs:{bauxite:3,coal:1},output:"aluminium",amount:2,duration:6,power:5},
+  aluminium_refining:{inputs:{bauxite:3,coal:1},output:"aluminium",amount:2,duration:6,power:5},\n  silicon_refining:{inputs:{quartz:3,coal:1},output:"silicon",amount:2,duration:7,power:6},
   steelmaking:{inputs:{iron_ingot:2,coal:1},output:"steel",amount:2,duration:6,power:5},
   chemical_refining:{inputs:{crude_oil:2,water:1},output:"chemical_feedstock",amount:2,duration:5,power:4},
   polymer_compounding:{inputs:{chemical_feedstock:2},output:"polymer_resin",amount:2,duration:6,power:5},

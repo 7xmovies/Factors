@@ -23,11 +23,11 @@ const BUFFER_CAPACITY = 100;
 const RECIPES: Partial<Record<MachineKind, { inputs: Record<string, number>; output: string; amount: number; duration: number }>> = {
   smelter: { inputs: { iron_ore: 3, coal: 1 }, output: "iron_ingot", amount: 2, duration: 5 },
   refinery: { inputs: { crude_oil: 2, water: 1 }, output: "chemical_feedstock", amount: 2, duration: 5 },
-  assembler: { inputs: { copper_ingot: 1, silicon: 1 }, output: "circuit_board", amount: 1, duration: 8 },
+  assembler: { inputs: { copper_ingot: 1, silicon: 1 }, output: "electric_motor", amount: 1, duration: 8 },
 };
 const INPUT_ACCEPTS: Record<string, string[]> = {
   ore: ["iron_ore"], fuel: ["coal"], crude: ["crude_oil"], water: ["water"],
-  metal: ["copper_ingot"], components: ["silicon"],
+  metal: ["iron_ingot"], components: ["chemical_feedstock"],
 };
 const total = (inventory: Record<string, number>) => Object.values(inventory).reduce((sum, amount) => sum + amount, 0);
 export function createSimulationState(nodes: { id: string; kind: MachineKind; settings: Record<string, string | number | boolean> }[]): SimulationState {
@@ -37,7 +37,7 @@ export function syncSimulationNodes(state: SimulationState, nodes: { id: string;
   const previous = new Map(state.nodes.map((node) => [node.id, node]));
   return { ...state, nodes: nodes.map((node) => {
     const old = previous.get(node.id);
-    return old ? { ...old, kind: node.kind, settings: { ...node.settings, ...old.settings }, enabled: node.settings.enabled !== false } : { id: node.id, kind: node.kind, enabled: node.settings.enabled !== false, settings: { ...node.settings }, inventory: {}, progress: 0, status: "idle" as const, produced: 0, consumed: 0 };
+    return old ? { ...old, kind: node.kind, settings: { ...old.settings, ...node.settings }, enabled: node.settings.enabled !== false } : { id: node.id, kind: node.kind, enabled: node.settings.enabled !== false, settings: { ...node.settings }, inventory: {}, progress: 0, status: "idle" as const, produced: 0, consumed: 0 };
   }) };
 }
 function accepts(kind: MachineKind, portId: string, resourceId: string): boolean {

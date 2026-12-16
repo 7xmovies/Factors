@@ -35,7 +35,7 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="NODEWORKS home"><span className="brand-mark">N</span><span>NODE<span className="brand-accent">WORKS</span></span></a>
-        <div className="topbar-center"><span className="status-dot" /> WORKSPACE ENGINE <span className="version">M4.1</span></div>
+        <div className="topbar-center"><span className="status-dot" /> WORKSPACE ENGINE <span className="version">M4.2</span></div>
         <div className="topbar-right"><span className="credits-label">ECONOMY</span><strong>LIVE</strong><button className="avatar" aria-label="Player profile">P</button></div>
       </header>
       <section className="metrics">
@@ -61,7 +61,7 @@ export default function App() {
           {panel === "contracts" && <Placeholder title="Industrial contracts" description="Accept supply orders and production targets from external customers." />}
         </section>
       </section>
-      <footer className="footer"><span>NODEWORKS INDUSTRIAL NETWORK SIMULATOR</span><span>ECONOMY ENGINE · M4.1</span></footer>
+      <footer className="footer"><span>NODEWORKS INDUSTRIAL NETWORK SIMULATOR</span><span>POWER NETWORK · M4.2</span></footer>
     </main>
   );
 }

@@ -1,7 +1,7 @@
 export type ConnectionIssue="missing-node"|"missing-port"|"self-link"|"duplicate"|"incompatible-resource"|"input-already-connected";
 type GraphNode={id:string;kind?:string;definitionId?:string;inputs:{id:string;direction:string;accepts?:string[]}[];outputs:{id:string;direction:string}[];settings:Record<string,string|number|boolean>};
 import type {NodeConnection} from "./types";
-const OUTPUTS:Record<string,string[]>={ore:["iron_ore","copper_ore","bauxite","quartz"],fuel:["coal"],crude:["crude_oil"],water:["water"],ingot:["iron_ingot","copper_ingot","aluminium","steel"],chemicals:["chemical_feedstock","polymer_resin"],product:["electric_motor","circuit_board"],material:[]};
+const OUTPUTS:Record<string,string[]>={ore:["iron_ore","copper_ore","bauxite","quartz"],fuel:["coal"],crude:["crude_oil"],water:["water"],ingot:["iron_ingot","copper_ingot","aluminium","steel","silicon"],chemicals:["chemical_feedstock","polymer_resin"],product:["electric_motor","circuit_board"],material:[]};
 const INPUTS:Record<string,string[]>={ore:["iron_ore","copper_ore","bauxite","quartz","iron_ingot"],fuel:["coal"],crude:["crude_oil","chemical_feedstock"],water:["water"],metal:["iron_ingot","copper_ingot","aluminium","steel"],components:["chemical_feedstock","polymer_resin","silicon","circuit_board","electric_motor"],material:[]};
 export function validateConnection(nodes:GraphNode[],edges:NodeConnection[],candidate:Omit<NodeConnection,"id">):{valid:true}|{valid:false;issue:ConnectionIssue;message:string}{
  const fail=(issue:ConnectionIssue,message:string)=>({valid:false as const,issue,message});

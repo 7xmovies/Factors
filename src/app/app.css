@@ -57,3 +57,43 @@
 .runtime-summary { margin-top:12px;padding:9px;border:1px solid #35434d;border-radius:6px;color:#aab7c1;background:#202a33;font-size:9px;line-height:1.8; }
 .field-label select { width:100%;padding:8px;border:1px solid #3a4751;border-radius:5px;color:var(--text);background:#11191f;font:10px system-ui; }
 @media (max-width:760px) { .workspace-actions { flex-wrap:wrap; }.simulation-readout { order:4;width:100%; }.simulation-button,.workspace-actions .secondary-button { flex:1; } }
+
+
+/* M4 responsive workspace: canvas-first mobile layout with collapsible tools */
+.mobile-workspace-tools,.mobile-drawer-heading { display:none; }
+@media (max-width:760px) {
+  .main-panel { min-width:0; overflow:hidden; }
+  .workspace-view { min-width:0; }
+  .panel-title-row { gap:12px; }
+  .panel-title-row>div:first-child { width:100%; }
+  .workspace-actions { display:flex; flex-wrap:wrap; }
+  .workspace-actions .simulation-readout { order:5; }
+  .mobile-workspace-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 9px; }
+  .mobile-workspace-tools button { min-height:38px; padding:8px 11px; border:1px solid #46545f; border-radius:7px; color:#d2dce3; background:#202a33; font-size:11px; }
+  .mobile-workspace-tools button.tool-active { border-color:#bd8741; color:#f0c17c; background:#30291f; }
+  .mobile-workspace-tools button:disabled { opacity:.4; }
+  .mobile-workspace-tools span { flex:1; color:#81909c; text-align:center; font:8px 'DM Mono',monospace; }
+  .editor-layout { display:flex; flex-direction:column; gap:0; min-height:0; }
+  .interactive-canvas { order:0; width:100%; min-height:min(66vh,560px); height:min(66vh,560px); }
+  .node-library { display:none; }
+  .node-library.library-open { position:fixed; z-index:80; top:12px; bottom:12px; left:12px; display:block; width:min(310px,calc(100vw - 24px)); overflow-y:auto; padding:15px; box-shadow:0 18px 60px #000b; }
+  .node-library.library-open .library-node { min-height:54px; }
+  .mobile-drawer-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; color:#e5edf2; font-size:13px; }
+  .mobile-drawer-heading button { width:30px; height:30px; border:1px solid #46545f; border-radius:6px; color:#e6edf2; background:#27333d; font-size:20px; }
+  .inspector { display:none; }
+  .inspector.inspector-open { position:fixed; z-index:81; top:12px; right:12px; bottom:12px; display:block; width:min(360px,calc(100vw - 24px)); overflow-y:auto; padding:15px; box-shadow:0 18px 60px #000b; }
+  .inspector-open .tool-heading { margin-bottom:10px; }
+  .inspector-open .inspector-name { margin:12px 0; }
+  .inspector-open .field-label { margin:12px 0; }
+  .inspector-open .inspector-actions { margin-top:15px; }
+  .inspector-open .snap-setting { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
+  .industry-detail { margin-top:10px; }
+}
+@media (max-width:420px) {
+  .main-panel { padding:14px 10px; }
+  .panel-title-row h1 { font-size:21px; }
+  .panel-title-row p { font-size:11px; }
+  .workspace-actions button { padding:8px 9px; }
+  .interactive-canvas { min-height:62vh; height:62vh; }
+  .machine-node { width:190px; }
+}

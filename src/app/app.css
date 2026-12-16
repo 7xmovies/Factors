@@ -97,3 +97,17 @@
   .interactive-canvas { min-height:62vh; height:62vh; }
   .machine-node { width:190px; }
 }
+
+
+/* M5 touch-first port connection interaction */
+.wire-layer .wire-preview { stroke:#f2c477; stroke-width:3; stroke-dasharray:8 6; opacity:.95; filter:drop-shadow(0 0 6px #e9ae5c99); }
+.port-row { min-height:30px; min-width:56px; padding:5px 7px; gap:8px; border-radius:6px; font-size:10px; touch-action:manipulation; }
+.port-row i { flex:0 0 12px; width:12px; height:12px; border-width:2px; }
+.port-row:focus-visible { outline:2px solid #f0c17c; outline-offset:2px; }
+.port-pending { background:#4a3923; box-shadow:0 0 0 1px #d49b50; }
+.input-connect-target { background:#213a32; box-shadow:inset 0 0 0 1px #579b7c; color:#d5f1e2; }
+.connection-active { position:sticky; bottom:8px; z-index:10; display:flex; flex-wrap:wrap; align-items:center; gap:8px; box-shadow:0 8px 28px #0008; }
+.connection-active strong { color:#f2c477; font:9px 'DM Mono',monospace; letter-spacing:1px; }
+.connection-active span { color:#d2dce3; }
+.connection-active button { min-height:32px; padding:6px 12px; border:1px solid #8b6940; border-radius:6px; color:#f2d09b; background:#3a3022; text-decoration:none; }
+@media (max-width:760px) { .port-row { min-height:38px; min-width:74px; padding:8px 9px; font-size:11px; } .port-row i { width:14px; height:14px; flex-basis:14px; } .connection-active { position:fixed; left:12px; right:12px; bottom:12px; margin:0; padding:12px; background:#29251f; } }

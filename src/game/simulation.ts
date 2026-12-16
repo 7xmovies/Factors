@@ -4,7 +4,7 @@ export type MachineKind = "mine" | "smelter" | "refinery" | "storage" | "generat
 export interface RuntimeNode {
   id:string; kind:MachineKind; enabled:boolean; settings:Record<string,string|number|boolean>;
   inventory:Record<string,number>; progress:number;
-  status:"running"|"idle"|"blocked"|"disabled"|"no-power";
+  status:"running"|"idle"|"blocked"|"disabled"|"no-power"|"charging"|"full";
   produced:number; consumed:number; powerUsed:number;
 }
 export interface SimulationState {

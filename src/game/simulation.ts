@@ -2,105 +2,92 @@ import type { NodeConnection } from "./types";
 
 export type MachineKind = "mine" | "smelter" | "refinery" | "storage" | "generator" | "assembler";
 export interface RuntimeNode {
-  id: string;
-  kind: MachineKind;
-  enabled: boolean;
-  settings: Record<string, string | number | boolean>;
-  inventory: Record<string, number>;
-  progress: number;
-  status: "running" | "idle" | "blocked" | "disabled";
-  produced: number;
-  consumed: number;
+  id:string; kind:MachineKind; enabled:boolean; settings:Record<string,string|number|boolean>;
+  inventory:Record<string,number>; progress:number;
+  status:"running"|"idle"|"blocked"|"disabled"|"no-power";
+  produced:number; consumed:number; powerUsed:number;
 }
 export interface SimulationState {
-  tick: number;
-  nodes: RuntimeNode[];
-  totalProduced: number;
-  totalTransferred: number;
-  powerGenerated: number;
+  tick:number; nodes:RuntimeNode[]; totalProduced:number; totalTransferred:number;
+  powerGenerated:number; powerConsumed:number; creditsEarned:number;
 }
-const BUFFER_CAPACITY = 100;
-const RECIPES: Partial<Record<MachineKind, { inputs: Record<string, number>; output: string; amount: number; duration: number }>> = {
-  smelter: { inputs: { iron_ore: 3, coal: 1 }, output: "iron_ingot", amount: 2, duration: 5 },
-  refinery: { inputs: { crude_oil: 2, water: 1 }, output: "chemical_feedstock", amount: 2, duration: 5 },
-  assembler: { inputs: { iron_ingot: 1, chemical_feedstock: 1 }, output: "electric_motor", amount: 1, duration: 8 },
+type Recipe={inputs:Record<string,number>;output:string;amount:number;duration:number;power:number};
+const RECIPES:Record<string,Recipe>={
+  iron_smelting:{inputs:{iron_ore:3,coal:1},output:"iron_ingot",amount:2,duration:5,power:4},
+  copper_smelting:{inputs:{copper_ore:3,coal:1},output:"copper_ingot",amount:2,duration:5,power:4},
+  aluminium_refining:{inputs:{bauxite:3,coal:1},output:"aluminium",amount:2,duration:6,power:5},
+  steelmaking:{inputs:{iron_ingot:2,coal:1},output:"steel",amount:2,duration:6,power:5},
+  chemical_refining:{inputs:{crude_oil:2,water:1},output:"chemical_feedstock",amount:2,duration:5,power:4},
+  polymer_compounding:{inputs:{chemical_feedstock:2},output:"polymer_resin",amount:2,duration:6,power:5},
+  motor_assembly:{inputs:{iron_ingot:1,chemical_feedstock:1},output:"electric_motor",amount:1,duration:8,power:4},
+  circuit_assembly:{inputs:{copper_ingot:1,silicon:1},output:"circuit_board",amount:1,duration:8,power:6},
 };
-const INPUT_ACCEPTS: Record<string, string[]> = {
-  ore: ["iron_ore"], fuel: ["coal"], crude: ["crude_oil"], water: ["water"],
-  metal: ["iron_ingot"], components: ["chemical_feedstock"],
-};
-const total = (inventory: Record<string, number>) => Object.values(inventory).reduce((sum, amount) => sum + amount, 0);
-export function createSimulationState(nodes: { id: string; kind: MachineKind; settings: Record<string, string | number | boolean> }[]): SimulationState {
-  return { tick: 0, nodes: nodes.map((node) => ({ id: node.id, kind: node.kind, enabled: true, settings: { ...node.settings }, inventory: {}, progress: 0, status: "idle", produced: 0, consumed: 0 })), totalProduced: 0, totalTransferred: 0, powerGenerated: 0 };
+const DEFAULT_RECIPE:Partial<Record<MachineKind,string>>={smelter:"iron_smelting",refinery:"chemical_refining",assembler:"motor_assembly"};
+const BUFFER_CAPACITY=100;
+const total=(inventory:Record<string,number>)=>Object.values(inventory).reduce((sum,n)=>sum+n,0);
+const recipeFor=(node:RuntimeNode)=>RECIPES[String(node.settings.recipeId??DEFAULT_RECIPE[node.kind]??"")];
+const allowed:Record<string,string[]>={ore:["iron_ore","copper_ore","bauxite","quartz","iron_ingot"],fuel:["coal"],crude:["crude_oil","chemical_feedstock"],water:["water"],metal:["iron_ingot","copper_ingot","aluminium","steel"],components:["chemical_feedstock","polymer_resin","silicon","circuit_board","electric_motor"],material:[]};
+function accepts(kind:MachineKind,portId:string,resourceId:string){return kind==="storage"||(allowed[portId]??[]).includes(resourceId);}
+function outputResource(node:RuntimeNode):string|undefined{
+  if(node.kind==="mine")return String(node.settings.resourceId??"iron_ore");
+  if(node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler")return recipeFor(node)?.output;
+  return Object.keys(node.inventory).find(id=>(node.inventory[id]??0)>0);
 }
-export function syncSimulationNodes(state: SimulationState, nodes: { id: string; kind: MachineKind; settings: Record<string, string | number | boolean> }[]): SimulationState {
-  const previous = new Map(state.nodes.map((node) => [node.id, node]));
-  return { ...state, nodes: nodes.map((node) => {
-    const old = previous.get(node.id);
-    return old ? { ...old, kind: node.kind, settings: { ...old.settings, ...node.settings }, enabled: node.settings.enabled !== false } : { id: node.id, kind: node.kind, enabled: node.settings.enabled !== false, settings: { ...node.settings }, inventory: {}, progress: 0, status: "idle" as const, produced: 0, consumed: 0 };
-  }) };
+export function createSimulationState(nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
+  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:{},progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,creditsEarned:0};
 }
-function accepts(kind: MachineKind, portId: string, resourceId: string): boolean {
-  if (kind === "storage") return true;
-  return (INPUT_ACCEPTS[portId] ?? []).includes(resourceId);
+export function syncSimulationNodes(state:SimulationState,nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
+  const old=new Map(state.nodes.map(n=>[n.id,n]));
+  return {...state,nodes:nodes.map(n=>{const prior=old.get(n.id);return prior?{...prior,kind:n.kind,settings:{...prior.settings,...n.settings},enabled:n.settings.enabled!==false}:{id:n.id,kind:n.kind,enabled:n.settings.enabled!==false,settings:{...n.settings},inventory:{},progress:0,status:"idle" as const,produced:0,consumed:0,powerUsed:0};})};
 }
-export function stepSimulation(state: SimulationState, connections: NodeConnection[]): SimulationState {
-  const nodes = state.nodes.map((node) => ({ ...node, inventory: { ...node.inventory }, settings: { ...node.settings } }));
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  let transferred = 0;
-  // Move material only when the destination port accepts that exact resource.
-  for (const edge of connections) {
-    const source = byId.get(edge.fromNodeId);
-    const destination = byId.get(edge.toNodeId);
-    if (!source || !destination || !source.enabled || !destination.enabled) continue;
-    if (source.kind === "generator") continue;
-    const resourceId = edge.resourceId || (source.kind === "mine" ? String(source.settings.resourceId || "iron_ore") : source.kind === "smelter" ? "iron_ingot" : source.kind === "refinery" ? "chemical_feedstock" : Object.keys(source.inventory).find((key) => (source.inventory[key] ?? 0) > 0));
-    if (!resourceId || !accepts(destination.kind, edge.toPortId, resourceId)) continue;
-    const available = source.inventory[resourceId] ?? 0;
-    const room = BUFFER_CAPACITY - total(destination.inventory);
-    const amount = Math.min(available, room, 10);
-    if (amount <= 0) continue;
-    source.inventory[resourceId] = available - amount;
-    destination.inventory[resourceId] = (destination.inventory[resourceId] ?? 0) + amount;
-    transferred += amount;
+export function stepSimulation(state:SimulationState,connections:NodeConnection[]):SimulationState{
+  const nodes=state.nodes.map(n=>({...n,inventory:{...n.inventory},settings:{...n.settings},powerUsed:0}));
+  const byId=new Map(nodes.map(n=>[n.id,n]));let transferred=0;
+  for(const edge of connections){
+    const source=byId.get(edge.fromNodeId),target=byId.get(edge.toNodeId);
+    if(!source||!target||!source.enabled||!target.enabled||source.kind==="generator")continue;
+    const resource=edge.resourceId??outputResource(source);if(!resource||!accepts(target.kind,edge.toPortId,resource))continue;
+    const available=source.inventory[resource]??0,capacity=Number(target.settings.capacity??BUFFER_CAPACITY);
+    const room=Math.max(0,capacity-total(target.inventory));
+    const rate=Math.min(Number(source.settings.transferRate??10),Number(target.settings.transferRate??10));
+    const amount=Math.min(available,room,rate);if(amount<=0)continue;
+    source.inventory[resource]=available-amount;target.inventory[resource]=(target.inventory[resource]??0)+amount;transferred+=amount;
   }
-  let producedThisTick = 0;
-  let powerGenerated = 0;
-  for (const node of nodes) {
-    if (!node.enabled) { node.status = "disabled"; continue; }
-    if (node.kind === "mine") {
-      const resourceId = String(node.settings.resourceId || "iron_ore");
-      if (total(node.inventory) < BUFFER_CAPACITY) {
-        const amount = Math.min(2, BUFFER_CAPACITY - total(node.inventory));
-        node.inventory[resourceId] = (node.inventory[resourceId] ?? 0) + amount;
-        node.produced += amount; producedThisTick += amount; node.status = "running";
-      } else node.status = "blocked";
-      continue;
-    }
-    if (node.kind === "storage") { node.status = total(node.inventory) >= BUFFER_CAPACITY ? "blocked" : "idle"; continue; }
-    if (node.kind === "generator") {
-      if ((node.inventory.coal ?? 0) >= 1) { node.inventory.coal -= 1; node.consumed += 1; powerGenerated += 5; node.status = "running"; }
-      else node.status = "blocked";
-      continue;
-    }
-    const recipe = RECIPES[node.kind];
-    if (!recipe) { node.status = "idle"; continue; }
-    if (node.progress > 0) {
-      node.progress -= 1;
-      if (node.progress === 0) {
-        node.inventory[recipe.output] = (node.inventory[recipe.output] ?? 0) + recipe.amount;
-        node.produced += recipe.amount; producedThisTick += recipe.amount; node.status = "running";
-      } else node.status = "running";
-      continue;
-    }
-    const hasInputs = Object.entries(recipe.inputs).every(([resourceId, amount]) => (node.inventory[resourceId] ?? 0) >= amount);
-    const hasRoom = total(node.inventory) - Object.values(recipe.inputs).reduce((sum, amount) => sum + amount, 0) + recipe.amount <= BUFFER_CAPACITY;
-    if (hasInputs && hasRoom) {
-      for (const [resourceId, amount] of Object.entries(recipe.inputs)) { node.inventory[resourceId] -= amount; node.consumed += amount; }
-      node.progress = recipe.duration - 1;
-      node.status = "running";
-      if (node.progress === 0) { node.inventory[recipe.output] = (node.inventory[recipe.output] ?? 0) + recipe.amount; node.produced += recipe.amount; producedThisTick += recipe.amount; }
-    } else node.status = "blocked";
+  let produced=0,powerGenerated=0,powerConsumed=0,creditsEarned=0;
+  // Build the shared power pool first so production is scheduled against real available MW.
+  for(const node of nodes)if(node.enabled&&node.kind==="generator"){
+    const fuel=Number(node.settings.fuelPerTick??1);
+    if((node.inventory.coal??0)>=fuel){node.inventory.coal-=fuel;node.consumed+=fuel;powerGenerated+=Number(node.settings.outputMW??5);node.status="running";}
+    else node.status="blocked";
   }
-  return { tick: state.tick + 1, nodes, totalProduced: state.totalProduced + producedThisTick, totalTransferred: state.totalTransferred + transferred, powerGenerated: state.powerGenerated + powerGenerated };
+  let availablePower=powerGenerated;
+  for(const node of nodes){
+    if(!node.enabled){node.status="disabled";continue;}
+    if(node.kind==="generator")continue;
+    const recipe=recipeFor(node);
+    const demand=node.kind==="mine"?1:node.kind==="storage"?0:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
+    if(demand>availablePower){node.status="no-power";continue;}
+    availablePower-=demand;node.powerUsed=demand;powerConsumed+=demand;
+    if(node.kind==="mine"){
+      const id=String(node.settings.resourceId??"iron_ore"),cap=Number(node.settings.capacity??BUFFER_CAPACITY);
+      const amount=Math.min(Number(node.settings.outputRate??2),Math.max(0,cap-total(node.inventory)));
+      if(amount>0){node.inventory[id]=(node.inventory[id]??0)+amount;node.produced+=amount;produced+=amount;node.status="running";}else node.status="blocked";
+      continue;
+    }
+    if(node.kind==="storage"){node.status=total(node.inventory)>=Number(node.settings.capacity??BUFFER_CAPACITY)?"blocked":"idle";continue;}
+    if(!recipe){node.status="idle";continue;}
+    if(node.progress>0){node.progress--;if(node.progress===0){node.inventory[recipe.output]=(node.inventory[recipe.output]??0)+recipe.amount;node.produced+=recipe.amount;produced+=recipe.amount;}node.status="running";continue;}
+    const hasInputs=Object.entries(recipe.inputs).every(([id,n])=>(node.inventory[id]??0)>=n);
+    const consumed=Object.values(recipe.inputs).reduce((sum,n)=>sum+n,0);
+    if(hasInputs&&total(node.inventory)-consumed+recipe.amount<=Number(node.settings.capacity??BUFFER_CAPACITY)){
+      for(const [id,n]of Object.entries(recipe.inputs)){node.inventory[id]-=n;node.consumed+=n;}
+      node.progress=recipe.duration-1;node.status="running";
+      if(node.progress===0){node.inventory[recipe.output]=(node.inventory[recipe.output]??0)+recipe.amount;node.produced+=recipe.amount;produced+=recipe.amount;}
+    }else node.status="blocked";
+  }
+  for(const node of nodes)if(node.kind==="storage"&&node.enabled&&node.settings.sellSurplus===true){
+    for(const [id,n]of Object.entries(node.inventory)){const sold=Math.min(n,Number(node.settings.sellRate??2));node.inventory[id]-=sold;creditsEarned+=sold*price(id);}
+  }
+  return {tick:state.tick+1,nodes,totalProduced:state.totalProduced+produced,totalTransferred:state.totalTransferred+transferred,powerGenerated:state.powerGenerated+powerGenerated,powerConsumed:state.powerConsumed+powerConsumed,creditsEarned:state.creditsEarned+creditsEarned};
 }
+function price(id:string){return ({iron_ingot:18,copper_ingot:24,aluminium:22,steel:30,chemical_feedstock:16,polymer_resin:26,electric_motor:75,circuit_board:90}as Record<string,number>)[id]??5;}

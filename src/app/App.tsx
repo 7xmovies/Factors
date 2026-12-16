@@ -68,7 +68,7 @@ export default function App() {
           {panel === "contracts" && <Placeholder title="Industrial contracts" description="Accept supply orders and production targets from external customers." />}
         </section>
       </section>
-      <footer className="footer"><span>NODEWORKS INDUSTRIAL NETWORK SIMULATOR</span><span>POWER NETWORK · M4.2</span></footer>
+      <footer className="footer"><span>NODEWORKS INDUSTRIAL NETWORK SIMULATOR</span><span>RESEARCH SYSTEM · M5.0</span></footer>
     </main>
   );
 }

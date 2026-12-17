@@ -206,3 +206,82 @@
   .research-summary strong { font-size:12px; }
   .research-summary span { font-size:7px; }
 }
+
+
+/* M6 UI focus pass: the node graph is the primary game surface */
+.workspace-focus .metrics,
+.workspace-focus .sidebar,
+.workspace-focus .footer { display:none; }
+.workspace-focus .content { display:block; min-height:0; }
+.workspace-focus .main-panel { min-width:0; padding:12px 18px 18px; }
+.workspace-focus .main-nav { height:42px; padding:0 20px; background:#11171d; }
+.workspace-focus .workspace-view { width:100%; max-width:none; }
+.workspace-focus .panel-title-row { gap:12px; margin-bottom:10px; }
+.workspace-focus .panel-title-row h1 { font-size:20px; }
+.workspace-focus .panel-title-row p { margin-top:3px; font-size:10px; }
+.workspace-focus .eyebrow { margin-bottom:4px; }
+.workspace-focus .workspace-actions { flex-wrap:wrap; justify-content:flex-end; }
+.workspace-focus .simulation-readout { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.workspace-focus .workspace-utilities { margin:0 0 9px; border:1px solid #34434d; border-radius:8px; background:#151e25; }
+.workspace-focus .workspace-utilities>summary { display:flex; align-items:center; gap:12px; min-height:38px; padding:8px 12px; color:#e5c18a; font-size:10px; font-weight:700; cursor:pointer; list-style:none; }
+.workspace-focus .workspace-utilities>summary::-webkit-details-marker { display:none; }
+.workspace-focus .workspace-utilities>summary:after { content:"＋"; margin-left:auto; color:#9aa7b3; font-size:15px; }
+.workspace-focus .workspace-utilities[open]>summary:after { content:"−"; }
+.workspace-focus .workspace-utilities>summary span { color:#81909b; font-size:9px; font-weight:400; }
+.workspace-focus .workspace-utilities .power-market { margin:0; border:0; border-radius:0; border-top:1px solid #2e3a43; }
+.workspace-focus .workspace-utilities .economy-ledger { margin:0; border:0; border-top:1px solid #2e3a43; border-radius:0 0 8px 8px; }
+.workspace-focus .mobile-workspace-tools { display:flex; align-items:center; justify-content:flex-start; gap:7px; margin:0 0 8px; }
+.workspace-focus .mobile-workspace-tools button { min-height:34px; padding:7px 11px; border:1px solid #46545f; border-radius:6px; color:#d2dce3; background:#202a33; font-size:10px; }
+.workspace-focus .mobile-workspace-tools button.tool-active { border-color:#bd8741; color:#f0c17c; background:#30291f; }
+.workspace-focus .mobile-workspace-tools button:disabled { opacity:.4; }
+.workspace-focus .mobile-workspace-tools span { flex:1; color:#81909c; text-align:center; font:8px 'DM Mono',monospace; }
+.workspace-focus .editor-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:0; min-height:0; }
+.workspace-focus .node-library:not(.library-open),
+.workspace-focus .inspector:not(.inspector-open) { display:none; }
+.workspace-focus .node-library.library-open { position:absolute; z-index:30; top:8px; bottom:8px; left:8px; width:250px; overflow:auto; box-shadow:0 14px 42px #000a; }
+.workspace-focus .inspector.inspector-open { position:absolute; z-index:31; top:8px; right:8px; bottom:8px; width:290px; overflow:auto; box-shadow:0 14px 42px #000a; }
+.workspace-focus .editor-layout { position:relative; }
+.workspace-focus .interactive-canvas { width:100%; min-height:0; height:clamp(480px,calc(100vh - 250px),900px); border-color:#3b4b57; border-radius:9px; }
+.workspace-focus .canvas-grid { opacity:.62; background-size:24px 24px; }
+.workspace-focus .canvas-toolbar { right:14px; bottom:14px; }
+.workspace-focus .industry-detail { display:none; }
+.workspace-focus .connection-hint { margin-top:8px; }
+.workspace-focus .machine-node { width:220px; border-color:#536573; background:#202c35; }
+.workspace-focus .machine-node.focused { border-color:#e4ad5d; box-shadow:0 0 0 2px #e4ad5d44,0 10px 28px #0008; }
+.workspace-focus .machine-node header { background:#2a3944; }
+.workspace-focus .wire-layer path { stroke-width:3; }
+.workspace-focus .node-state { font-size:8px; }
+@media (min-width:761px) {
+  .workspace-focus .topbar { height:54px; padding:0 20px; }
+  .workspace-focus .main-nav { flex-shrink:0; }
+  .workspace-focus .main-panel { padding:10px 18px 14px; }
+  .workspace-focus .interactive-canvas { height:clamp(500px,calc(100vh - 245px),980px); }
+  .workspace-focus .node-library.library-open { width:260px; }
+  .workspace-focus .inspector.inspector-open { width:310px; }
+}
+@media (max-width:760px) {
+  .workspace-focus .topbar { height:48px; padding:0 12px; }
+  .workspace-focus .topbar-right { gap:6px; }
+  .workspace-focus .main-nav { height:38px; padding:0 8px; gap:2px; }
+  .workspace-focus .nav-button { padding:0 11px; font-size:10px; }
+  .workspace-focus .main-panel { padding:8px 9px 12px; }
+  .workspace-focus .panel-title-row { align-items:center; flex-direction:row; }
+  .workspace-focus .panel-title-row>div:first-child { min-width:0; }
+  .workspace-focus .panel-title-row h1 { font-size:17px; }
+  .workspace-focus .panel-title-row p { display:none; }
+  .workspace-focus .workspace-actions { width:auto; flex:0 0 auto; gap:5px; }
+  .workspace-focus .workspace-actions .simulation-readout,
+  .workspace-focus .workspace-actions .secondary-button:nth-last-of-type(1) { display:none; }
+  .workspace-focus .workspace-actions .simulation-button,
+  .workspace-focus .workspace-actions .secondary-button { min-height:32px; padding:6px 9px; flex:0 0 auto; }
+  .workspace-focus .workspace-utilities>summary { min-height:34px; padding:6px 9px; }
+  .workspace-focus .workspace-utilities>summary span { display:none; }
+  .workspace-focus .power-market { max-height:42vh; overflow:auto; }
+  .workspace-focus .mobile-workspace-tools { gap:6px; }
+  .workspace-focus .mobile-workspace-tools span { font-size:7px; }
+  .workspace-focus .interactive-canvas { height:calc(100dvh - 205px); min-height:390px; max-height:760px; }
+  .workspace-focus .node-library.library-open { position:fixed; top:8px; bottom:8px; left:8px; width:min(300px,calc(100vw - 16px)); }
+  .workspace-focus .inspector.inspector-open { position:fixed; top:8px; right:8px; bottom:8px; width:min(340px,calc(100vw - 16px)); }
+  .workspace-focus .node-library.library-open .library-node { min-height:48px; }
+  .workspace-focus .industry-detail { display:none; }
+}

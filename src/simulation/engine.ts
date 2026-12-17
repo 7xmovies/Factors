@@ -56,9 +56,10 @@ function isExtractor(machine: MachineDefinition): boolean {
     !machine.ports.some((port) => port.direction === "input");
 }
 
-function reservePower(machine: MachineDefinition, recipe: RecipeDefinition | undefined, availablePowerMw: number | undefined): boolean {
-  if (availablePowerMw === undefined) return true;
-  return Math.max(machine.powerDemandMw, recipe?.powerDemandMw ?? 0) <= availablePowerMw + EPSILON;
+function reservePower(machine: MachineDefinition, recipe: RecipeDefinition | undefined, options: SimulationOptions, nodeId: string): boolean {
+  if (options.poweredNodeIds !== undefined) return options.poweredNodeIds.includes(nodeId);
+  if (options.availablePowerMw === undefined) return true;
+  return Math.max(machine.powerDemandMw, recipe?.powerDemandMw ?? 0) <= options.availablePowerMw + EPSILON;
 }
 
 export function tickSimulation(
@@ -84,7 +85,7 @@ export function tickSimulation(
   for (const node of graph.nodes) {
     const machine = machineById.get(node.machineId);
     if (!machine || !node.enabled || !isExtractor(machine)) continue;
-    if (!reservePower(machine, undefined, options.availablePowerMw)) {
+    if (!reservePower(machine, undefined, options, node.id)) {
       state.machineStatus[node.id] = { state: "no-power", reason: "Insufficient available power." };
       continue;
     }
@@ -145,7 +146,7 @@ export function tickSimulation(
           state.machineStatus[node.id] = { state: "waiting-output", reason: "Output storage is full." };
           break;
         }
-        if (!reservePower(machine, eligible, options.availablePowerMw)) {
+        if (!reservePower(machine, eligible, options, node.id)) {
           state.machineStatus[node.id] = { state: "no-power", reason: "Insufficient available power." };
           break;
         }
@@ -154,7 +155,7 @@ export function tickSimulation(
         state.activeRecipes[node.id] = active;
         recipe = eligible;
       }
-      if (!reservePower(machine, recipe, options.availablePowerMw)) {
+      if (!reservePower(machine, recipe, options, node.id)) {
         state.machineStatus[node.id] = { state: "no-power", reason: "Insufficient available power." };
         break;
       }

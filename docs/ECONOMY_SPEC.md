@@ -170,3 +170,23 @@ The Market workspace provides a first playable buy/sell loop:
 - General lifetime income/expense includes market and electricity activity. Separate lifetime electricity totals keep Power House reporting accurate.
 
 This is the starter trading loop, not the final regional supply/demand simulation. Market stock replenishment, regional contracts, bulk/automatic sale rules, price updates over world time, persistent account/warehouse/ledger saves, and financial statements remain future work.
+
+
+## 12. Implemented automatic selling policies
+
+The Market workspace now includes a factory-wide automatic-selling master switch and independent policies for each sellable resource.
+
+Each resource policy stores:
+- Enabled/disabled status.
+- Minimum reserve quantity to retain across the warehouse and machine inventories.
+- Minimum acceptable sale price per unit. A value of zero accepts any current quote.
+
+When the simulation is running, each simulation tick evaluates enabled policies:
+1. Skip a resource when its current sell quote is below the configured price floor.
+2. Calculate total warehouse and machine stock.
+3. Calculate recipe-protected machine inputs and subtract them from saleable stock.
+4. Retain the configured reserve in addition to all protected inputs.
+5. Sell surplus warehouse stock first, then unprotected machine stock.
+6. Recheck the live quote before each subsequent source sale and record every sale in the shared market ledger.
+
+Automatic selling is disabled by default. Pausing the master switch preserves all resource policy settings. Manual selling remains available independently. Policies, account, warehouse, and ledger are currently runtime-only and are not yet saved across reloads.

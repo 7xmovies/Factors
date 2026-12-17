@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { createEmptyGraph, placeMachine } from "../graph/engine";
+import { createEconomyState } from "./types";
+import { buyResource, getMarketPrice, getProtectedInventory, getSellableMachineInventory, sellResource } from "./market";
+import { createSimulationState } from "../simulation/types";
+
+describe("market trading", () => {
+  it("buys resources into the warehouse and deducts the exact total", () => {
+    const result = buyResource(createEconomyState(), "iron_ore", 10, 1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.balanceMilliCredits).toBe(9_920_000);
+    expect(result.state.warehouseInventory.iron_ore).toBe(10);
+    expect(result.state.ledger[0]).toMatchObject({
+      category: "market-purchase",
+      resourceId: "iron_ore",
+      quantity: 10,
+      amountMilliCredits: -80_000
+    });
+  });
+
+  it("rejects purchases atomically when funds or warehouse capacity are insufficient", () => {
+    const poor = buyResource(createEconomyState(1), "iron_ore", 10, 1);
+    expect(poor.ok).toBe(false);
+    expect(poor.state.balanceMilliCredits).toBe(1000);
+    const full = buyResource({
+      ...createEconomyState(),
+      warehouseInventory: { iron_ore: 499 }
+    }, "iron_ore", 2, 1);
+    expect(full.ok).toBe(false);
+    expect(full.state.warehouseInventory.iron_ore).toBe(499);
+  });
+
+  it("sells warehouse stock and credits the wallet", () => {
+    const bought = buyResource(createEconomyState(), "iron_ore", 10, 1);
+    if (!bought.ok) return;
+    const sold = sellResource(bought.state, "iron_ore", 4, 10, 2, "warehouse");
+    expect(sold.ok).toBe(true);
+    if (!sold.ok) return;
+    expect(sold.state.warehouseInventory.iron_ore).toBe(6);
+    expect(sold.state.balanceMilliCredits).toBeGreaterThan(bought.state.balanceMilliCredits);
+    expect(sold.state.ledger[0]?.category).toBe("market-sale");
+  });
+
+  it("protects a complete next recipe input set from sale", () => {
+    const placed = placeMachine(createEmptyGraph(), { id: "smelter", name: "Smelter" } as never, { x: 0, y: 0 });
+    if (!placed.ok) return;
+    const simulation = createSimulationState();
+    simulation.inventory["node-1"] = { iron_ore: 5, coal: 2 };
+    const protectedStock = getProtectedInventory(placed.value.graph, simulation, "iron_ore");
+    expect(protectedStock["node-1"]).toBe(3);
+    expect(getSellableMachineInventory(placed.value.graph, simulation, "iron_ore")).toBe(2);
+  });
+
+  it("does not reserve partial or paused machine inputs", () => {
+    const placed = placeMachine(createEmptyGraph(), { id: "smelter", name: "Smelter" } as never, { x: 0, y: 0 });
+    if (!placed.ok) return;
+    const simulation = createSimulationState();
+    simulation.inventory["node-1"] = { iron_ore: 2, coal: 2 };
+    expect(getProtectedInventory(placed.value.graph, simulation, "iron_ore")["node-1"]).toBeUndefined();
+    const paused = { ...placed.value.graph, nodes: placed.value.graph.nodes.map((node) => ({ ...node, enabled: false })) };
+    simulation.inventory["node-1"] = { iron_ore: 5, coal: 2 };
+    expect(getProtectedInventory(paused, simulation, "iron_ore")["node-1"]).toBeUndefined();
+  });
+
+  it("moves prices in the direction of trading but keeps them bounded", () => {
+    let state = createEconomyState();
+    for (let tick = 1; tick <= 20; tick += 1) {
+      const result = buyResource(state, "iron_ore", 500, tick);
+      if (!result.ok) break;
+      state = result.state;
+    }
+    expect(getMarketPrice(state, "iron_ore")).toBeLessThanOrEqual(8 * 1.12 + 1e-9);
+    expect(getMarketPrice(state, "iron_ore")).toBeGreaterThanOrEqual(8);
+  });
+});

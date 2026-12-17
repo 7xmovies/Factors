@@ -42,7 +42,7 @@ export const machines = allMachines.map((machine) => {
     recipeIds: [...new Set([...machine.recipeIds, ...relatedRecipes.map((recipe) => recipe.id)])]
   };
 });
-export const catalogue: Catalogue = { resources, machines, recipes };
+export { technologies, missions, economy, progression };\nexport const catalogue: Catalogue = { resources, machines, recipes };
 export const catalogueIssues = validateCatalogue(catalogue);
 export const progressionIssues = validateProgression(technologies, missions, machines, progression, economy, resources.map((resource) => resource.id));
 export const isCatalogueValid = catalogueIssues.length === 0 && progressionIssues.length === 0;

@@ -11,7 +11,12 @@ describe("starter content catalogue", () => {
     expect(catalogue.recipes.length).toBe(27);
   });
 
-  it("provides typed recipe ports for every production machine", () => {\n    const productionMachines = catalogue.machines.filter((machine) => machine.recipeIds.length > 0);\n    expect(productionMachines.every((machine) => machine.ports.some((port) => port.direction === "input") && machine.ports.some((port) => port.direction === "output"))).toBe(true);\n  });\n\n  it("detects duplicate resource identifiers", () => {
+  it("provides typed recipe ports for every production machine", () => {
+    const productionMachines = catalogue.machines.filter((machine) => machine.recipeIds.length > 0);
+    expect(productionMachines.every((machine) => machine.ports.some((port) => port.direction === "input") && machine.ports.some((port) => port.direction === "output"))).toBe(true);
+  });
+
+  it("detects duplicate resource identifiers", () => {
     const invalid: Catalogue = {
       resources: [catalogue.resources[0], catalogue.resources[0]],
       machines: [],

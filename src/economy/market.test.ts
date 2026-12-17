@@ -10,13 +10,13 @@ describe("market trading", () => {
     const result = buyResource(createEconomyState(), "iron_ore", 10, 1);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.balanceMilliCredits).toBe(9_916_000);
+    expect(result.state.balanceMilliCredits).toBe(9_914_400);
     expect(result.state.warehouseInventory.iron_ore).toBe(10);
     expect(result.state.ledger[0]).toMatchObject({
       category: "market-purchase",
       resourceId: "iron_ore",
       quantity: 10,
-      amountMilliCredits: -84_000
+      amountMilliCredits: -85_600
     });
   });
 
@@ -83,5 +83,16 @@ describe("market trading", () => {
     expect(sold.ok).toBe(true);
     if (!sold.ok) return;
     expect(sold.state.balanceMilliCredits).toBeLessThan(initial.balanceMilliCredits);
+  });
+
+  it("prevents reverse arbitrage after selling stock moves the mid-price down", () => {
+    const initial = createEconomyState();
+    const sold = sellResource(initial, "iron_ore", 500, 500, 1, "node-1");
+    expect(sold.ok).toBe(true);
+    if (!sold.ok) return;
+    const bought = buyResource(sold.state, "iron_ore", 500, 2);
+    expect(bought.ok).toBe(true);
+    if (!bought.ok) return;
+    expect(bought.state.balanceMilliCredits).toBeLessThan(initial.balanceMilliCredits);
   });
 });

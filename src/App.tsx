@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, WheelEvent } from "react";
-import { economy as economyConfig, machines, recipes } from "./content";
+import { economy as economyConfig, machines, recipes, resources } from "./content";
 import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
 import { createSimulationState } from "./simulation/types";
@@ -10,12 +10,14 @@ import { createPowerRuntimeState, DEFAULT_POWER_SETTINGS } from "./power/types";
 import type { PowerSettings } from "./power/types";
 import { availableImportCredits, createEconomyState, formatCreditBalance, settleElectricity } from "./economy/types";
 import type { EconomyState } from "./economy/types";
+import { buyResource, deliverWarehouseStock, getMarketPrice, getSellableMachineInventory, sellResource } from "./economy/market";
 
-type Screen = "factory" | "power" | "management";
+type Screen = "factory" | "power" | "market" | "management";
 
 const navigation: { id: Screen; label: string; icon: string }[] = [
   { id: "factory", label: "Factory", icon: "▦" },
   { id: "power", label: "Power House", icon: "ϟ" },
+  { id: "market", label: "Market", icon: "¤" },
   { id: "management", label: "Management", icon: "⌂" }
 ];
 
@@ -26,6 +28,11 @@ function App() {
   const [powerSettings, setPowerSettings] = useState<PowerSettings>(DEFAULT_POWER_SETTINGS);
   const [powerRuntimeState, setPowerRuntimeState] = useState(createPowerRuntimeState);
   const [economyState, setEconomyState] = useState(() => createEconomyState(economyConfig.startingBalance));
+  const [marketResourceId, setMarketResourceId] = useState("iron_ore");
+  const [marketQuantity, setMarketQuantity] = useState("10");
+  const [marketSource, setMarketSource] = useState("warehouse");
+  const [marketTargetNode, setMarketTargetNode] = useState("");
+  const [marketNotice, setMarketNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const simulationRef = useRef(simulation);
   const powerRef = useRef(powerRuntimeState);
   const economyRef = useRef<EconomyState>(economyState);
@@ -158,6 +165,64 @@ function App() {
     event.preventDefault();
     setZoom((current) => Math.min(1.6, Math.max(0.45, current * (event.deltaY < 0 ? 1.08 : 0.92))));
   };
+  const marketResource = resources.find((resource) => resource.id === marketResourceId) ?? resources[0]!;
+  const marketAmount = Number(marketQuantity);
+  const marketUnitPrice = getMarketPrice(economyState, marketResourceId);
+  const marketPreviewMilli = Math.round(marketUnitPrice * (Number.isFinite(marketAmount) ? marketAmount : 0) * 1000);
+  const machineStock = graph.nodes.filter((node) => (simulation.inventory[node.id]?.[marketResourceId] ?? 0) > 0);
+  const protectedStock = getSellableMachineInventory(graph, simulation, marketResourceId);
+  const sellableForSource = marketSource === "warehouse"
+    ? (economyState.warehouseInventory[marketResourceId] ?? 0)
+    : getSellableMachineInventory({ ...graph, nodes: graph.nodes.filter((node) => node.id === marketSource) }, simulation, marketResourceId);
+  const performMarketBuy = () => {
+    const tick = Math.floor(simulation.elapsedSeconds * 4) + economyState.ledger.length + 1;
+    const result = buyResource(economyRef.current, marketResourceId, marketAmount, tick);
+    if (!result.ok) { setMarketNotice({ kind: "error", message: result.error }); return; }
+    economyRef.current = result.state;
+    setEconomyState(result.state);
+    setMarketNotice({ kind: "success", message: `Purchased ${marketAmount.toFixed(2)} ${marketResource.name} for ₡${result.totalCredits.toFixed(2)}. Stock is now in the central warehouse.` });
+  };
+  const performMarketSell = () => {
+    const tick = Math.floor(simulation.elapsedSeconds * 4) + economyState.ledger.length + 1;
+    const result = sellResource(economyRef.current, marketResourceId, marketAmount, sellableForSource, tick, marketSource);
+    if (!result.ok) { setMarketNotice({ kind: "error", message: result.error }); return; }
+    if (marketSource !== "warehouse") {
+      const nodeInventory = { ...(simulationRef.current.inventory[marketSource] ?? {}) };
+      nodeInventory[marketResourceId] = Math.max(0, (nodeInventory[marketResourceId] ?? 0) - marketAmount);
+      if (nodeInventory[marketResourceId] <= 1e-9) delete nodeInventory[marketResourceId];
+      const nextSimulation = { ...simulationRef.current, inventory: { ...simulationRef.current.inventory, [marketSource]: nodeInventory } };
+      simulationRef.current = nextSimulation;
+      setSimulation(nextSimulation);
+    }
+    economyRef.current = result.state;
+    setEconomyState(result.state);
+    setMarketNotice({ kind: "success", message: `Sold ${marketAmount.toFixed(2)} ${marketResource.name} for ₡${result.totalCredits.toFixed(2)}.` });
+  };
+  const performWarehouseDelivery = () => {
+    const target = graph.nodes.find((node) => node.id === marketTargetNode);
+    const machine = target ? machines.find((item) => item.id === target.machineId) : undefined;
+    if (!target || !machine || !machine.ports.some((port) => port.direction === "input" && port.accepts.includes(marketResourceId))) {
+      setMarketNotice({ kind: "error", message: "Choose a machine with a compatible input port for this resource." });
+      return;
+    }
+    const current = simulation.inventory[target.id]?.[marketResourceId] ?? 0;
+    if (current + marketAmount > 1000 + 1e-9) {
+      setMarketNotice({ kind: "error", message: "The machine's local storage cannot fit that delivery." });
+      return;
+    }
+    const delivery = deliverWarehouseStock(economyRef.current, marketResourceId, marketAmount, target.id);
+    if (!delivery.ok) { setMarketNotice({ kind: "error", message: delivery.error }); return; }
+    const nextSimulation = {
+      ...simulationRef.current,
+      inventory: { ...simulationRef.current.inventory, [target.id]: { ...(simulationRef.current.inventory[target.id] ?? {}), [marketResourceId]: current + marketAmount } }
+    };
+    economyRef.current = delivery.state;
+    simulationRef.current = nextSimulation;
+    setEconomyState(delivery.state);
+    setSimulation(nextSimulation);
+    setMarketNotice({ kind: "success", message: `Delivered ${marketAmount.toFixed(2)} ${marketResource.name} to ${machine.name} (${target.id}).` });
+  };
+
 
   return (
     <main className="app-shell">
@@ -370,6 +435,59 @@ function App() {
             </section>
           </div>
           <div className="shared-node-list"><h2>Installed power infrastructure</h2>{powerNodes.length ? powerNodes.map(({ node, machine }) => <div key={node.id}>{machine?.name}<span>{node.id} · {node.enabled ? "Enabled" : "Paused"}</span></div>) : <p>Build a Solar Array from the machine library to start generating electricity.</p>}</div>
+        </section>
+      ) : screen === "market" ? (
+        <section className="management-screen market-screen">
+          <div className="screen-heading"><div><small className="eyebrow">COMMODITIES EXCHANGE</small><h1>Industrial Market</h1><p>Buy production inputs, sell surplus materials and manage warehouse deliveries.</p></div><span className="phase-pill">LIVE PRICING</span></div>
+          <div className="market-summary-grid">
+            <article className="market-summary-card"><small>FACTORY BALANCE</small><strong>₡{formatCreditBalance(economyState.balanceMilliCredits)}</strong><span>Available credits</span></article>
+            <article className="market-summary-card"><small>WAREHOUSE ITEMS</small><strong>{Object.values(economyState.warehouseInventory).reduce((sum, amount) => sum + amount, 0).toFixed(2)}</strong><span>Units in central storage</span></article>
+            <article className="market-summary-card"><small>MARKET TRADES</small><strong>{economyState.ledger.filter((entry) => entry.category === "market-purchase" || entry.category === "market-sale").length}</strong><span>Completed purchases and sales</span></article>
+          </div>
+          <div className="market-workbench">
+            <section className="market-trade-card">
+              <div className="power-card-heading"><div><small className="eyebrow">TRADE DESK</small><h2>Buy & sell resources</h2></div><span>₡ CREDITS</span></div>
+              <label className="market-field"><span>Resource</span><select value={marketResourceId} onChange={(event) => { setMarketResourceId(event.target.value); setMarketNotice(null); }} aria-label="Market resource">
+                {resources.filter((resource) => resource.canBuy || resource.canSell).map((resource) => <option key={resource.id} value={resource.id}>{resource.name}</option>)}
+              </select></label>
+              <div className="market-price-strip"><div><small>CURRENT UNIT PRICE</small><strong>₡{marketUnitPrice.toFixed(2)}</strong></div><div><small>BASE PRICE</small><strong>₡{marketResource.basePrice.toFixed(2)}</strong></div><div><small>PRICE INDEX</small><strong>{((economyState.marketPriceIndex[marketResourceId] ?? 10000) / 100).toFixed(1)}%</strong></div></div>
+              <label className="market-field"><span>Quantity</span><input aria-label="Market quantity" type="number" min="0.01" max="1000000" step="0.01" value={marketQuantity} onChange={(event) => setMarketQuantity(event.target.value)} /></label>
+              <div className="market-preview"><span>Estimated total</span><strong>₡{formatCreditBalance(marketPreviewMilli)}</strong></div>
+              <div className="market-trade-actions">
+                <button className="market-buy-button" disabled={!marketResource.canBuy || !Number.isFinite(marketAmount) || marketAmount <= 0} onClick={performMarketBuy}>Buy into warehouse</button>
+                <button className="market-sell-button" disabled={!marketResource.canSell || !Number.isFinite(marketAmount) || marketAmount <= 0 || marketAmount > sellableForSource + 1e-9} onClick={performMarketSell}>Sell selected stock</button>
+              </div>
+              <label className="market-field"><span>Sell from</span><select aria-label="Sell stock source" value={marketSource} onChange={(event) => setMarketSource(event.target.value)}>
+                <option value="warehouse">Central warehouse ({(economyState.warehouseInventory[marketResourceId] ?? 0).toFixed(2)})</option>
+                {machineStock.map((node) => <option key={node.id} value={node.id}>{machines.find((item) => item.id === node.machineId)?.name ?? node.machineId} · {node.id}</option>)}
+              </select></label>
+              <div className="market-stock-note">Sellable from selected source: <strong>{sellableForSource.toFixed(2)}</strong> units. Recipe-ready input sets are protected.</div>
+              {marketNotice && <p className={marketNotice.kind === "success" ? "market-notice success" : "market-notice error"} role="status">{marketNotice.message}</p>}
+            </section>
+            <section className="market-trade-card">
+              <div className="power-card-heading"><div><small className="eyebrow">WAREHOUSE LOGISTICS</small><h2>Deliver to production</h2></div><span>{Object.keys(economyState.warehouseInventory).length} RESOURCES</span></div>
+              <p className="market-help">Purchased materials wait here until you deliver them to a machine. Only machines with a matching input port can receive a resource.</p>
+              <label className="market-field"><span>Destination machine</span><select aria-label="Destination machine" value={marketTargetNode} onChange={(event) => setMarketTargetNode(event.target.value)}>
+                <option value="">Choose a machine</option>
+                {graph.nodes.map((node) => <option key={node.id} value={node.id}>{machines.find((item) => item.id === node.machineId)?.name ?? node.machineId} · {node.id}</option>)}
+              </select></label>
+              <div className="market-warehouse-list">
+                {Object.entries(economyState.warehouseInventory).filter(([, amount]) => amount > 1e-9).length ? Object.entries(economyState.warehouseInventory).filter(([, amount]) => amount > 1e-9).map(([resourceId, amount]) => <div className="market-warehouse-row" key={resourceId}><div><strong>{resources.find((item) => item.id === resourceId)?.name ?? resourceId}</strong><small>{resourceId}</small></div><strong>{amount.toFixed(2)}</strong></div>) : <p className="market-empty">Your central warehouse is empty. Buy materials to stock it.</p>}
+              </div>
+              <button className="market-deliver-button" disabled={!marketTargetNode || !Number.isFinite(marketAmount) || marketAmount <= 0 || marketAmount > (economyState.warehouseInventory[marketResourceId] ?? 0) + 1e-9} onClick={performWarehouseDelivery}>Deliver {marketResource.name} to selected machine</button>
+            </section>
+          </div>
+          <section className="market-catalogue">
+            <div className="ledger-heading"><h2>Market catalogue</h2><span>{resources.filter((resource) => resource.canBuy || resource.canSell).length} tradable resources</span></div>
+            <div className="market-catalogue-grid">
+              {resources.filter((resource) => resource.canBuy || resource.canSell).map((resource) => <button className={marketResourceId === resource.id ? "market-item selected" : "market-item"} key={resource.id} onClick={() => { setMarketResourceId(resource.id); setMarketNotice(null); }}><span><strong>{resource.name}</strong><small>{resource.category} · {resource.canBuy ? "BUY" : "NO BUY"} / {resource.canSell ? "SELL" : "NO SELL"}</small></span><b>₡{getMarketPrice(economyState, resource.id).toFixed(2)}</b></button>)}
+            </div>
+          </section>
+          <section className="market-catalogue">
+            <div className="ledger-heading"><h2>Recent market transactions</h2><span>{economyState.ledger.filter((entry) => entry.category === "market-purchase" || entry.category === "market-sale").length} trades</span></div>
+            {economyState.ledger.filter((entry) => entry.category === "market-purchase" || entry.category === "market-sale").slice(0, 8).map((entry) => <div className="ledger-row" key={entry.id}><div><strong>{entry.description}</strong><small>{entry.quantity?.toFixed(2)} units · ₡{entry.unitPriceCreditsPerMwh.toFixed(2)} per unit</small></div><strong className={entry.amountMilliCredits < 0 ? "ledger-expense" : "ledger-income"}>{entry.amountMilliCredits < 0 ? "−" : "+"}₡{formatCreditBalance(Math.abs(entry.amountMilliCredits))}</strong></div>)}
+            {!economyState.ledger.some((entry) => entry.category === "market-purchase" || entry.category === "market-sale") && <p className="market-empty">No market trades yet.</p>}
+          </section>
         </section>
       ) : (
         <section className="management-screen">

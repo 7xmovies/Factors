@@ -16,6 +16,8 @@ NODEWORKS is an original modern-industrial network management simulator. Build c
 - [Complete Game Design](docs/GAME_DESIGN.md)
 - [Content and Production Specification](docs/CONTENT_SPEC.md)
 - [Systems and Technical Architecture](docs/SYSTEMS_SPEC.md)
+- [Factory Management Specification](docs/FACTORY_MANAGEMENT.md)
+- [Finance and Market Specification](docs/ECONOMY_SPEC.md)
 - [Development Roadmap](docs/ROADMAP.md)
 
 ## Repository status

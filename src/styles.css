@@ -398,3 +398,29 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
   .market-item { padding: 9px 7px; }
   .market-item b { font-size: 9px; }
 }
+
+/* Automatic market trading */
+.market-auto-panel { margin-top: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 9px; background: #171e19; }
+.market-auto-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.market-auto-heading h2 { margin: 4px 0 5px; color: #e0e9dc; font-size: 15px; }
+.market-auto-heading p { max-width: 540px; margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.market-auto-toggle { flex-shrink: 0; min-height: 40px; padding: 0 14px; border: 1px solid #53614e; border-radius: 6px; color: #c8d4c2; background: #202820; font-size: 9px; font-weight: 800; letter-spacing: .08em; cursor: pointer; }
+.market-auto-toggle.enabled { border-color: #73965f; color: #dff0d2; background: #263b25; }
+.market-auto-list { display: grid; gap: 7px; }
+.market-auto-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(100px, .7fr) minmax(120px, .8fr); gap: 12px; align-items: center; padding: 10px; border: 1px solid #2b382d; border-radius: 6px; background: #121914; }
+.market-auto-resource { display: grid; gap: 5px; min-width: 0; }
+.market-auto-resource label { display: flex; align-items: center; gap: 8px; min-width: 0; color: #dce8d7; font-size: 11px; }
+.market-auto-resource label input { width: 16px; height: 16px; accent-color: #8ebc70; }
+.market-auto-resource small { padding-left: 24px; color: var(--muted); font-size: 9px; }
+.market-auto-input { display: grid; gap: 5px; }
+.market-auto-input span { color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .05em; }
+.market-auto-input input { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #354438; border-radius: 5px; color: #e2e9e0; background: #101712; font: inherit; font-size: 10px; }
+.market-auto-panel > .market-help { margin: 12px 0 0; }
+@media (max-width: 620px) {
+  .market-auto-panel { padding: 13px; }
+  .market-auto-heading { align-items: center; gap: 8px; }
+  .market-auto-toggle { min-height: 36px; padding: 0 9px; font-size: 8px; }
+  .market-auto-row { grid-template-columns: 1fr 1fr; gap: 8px; padding: 9px; }
+  .market-auto-resource { grid-column: 1 / -1; }
+  .market-auto-input input { min-height: 38px; font-size: 12px; }
+}

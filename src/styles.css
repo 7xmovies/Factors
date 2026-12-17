@@ -454,3 +454,42 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
   .market-auto-resource { grid-column: 1 / -1; }
   .market-auto-input input { min-height: 38px; font-size: 12px; }
 }
+
+/* Power House — independent electrical node playground */
+.power-network-section { margin: 0 0 20px; }
+.power-network-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; padding: 10px 12px; border: 1px solid #344438; border-radius: 7px; background: #121a14; color: var(--muted); font-size: 9px; }
+.power-network-toolbar button { border: 1px solid #66513d; border-radius: 4px; padding: 6px 9px; background: #2b241c; color: #e4c69d; font-size: 9px; cursor: pointer; }
+.power-network-status { margin-left: auto; color: #c5e8a5; letter-spacing: .08em; }
+.power-network-canvas { min-height: 180px; padding: 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; background-color: #101712; background-image: radial-gradient(#344136 1px, transparent 1px); background-size: 22px 22px; }
+.power-network-lanes { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px; min-width: 640px; margin-bottom: 14px; }
+.power-network-node { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px; border: 1px solid #39483b; border-radius: 8px; background: linear-gradient(145deg,#1b261e,#141b16); box-shadow: 0 8px 20px #0003; }
+.power-network-node.virtual-node.power-bus { border-color: #7a7045; background: linear-gradient(145deg,#302d1d,#1d2017); }
+.power-network-node.virtual-node.factory-grid { border-color: #4d6a54; background: linear-gradient(145deg,#1c3024,#151e18); }
+.power-network-node.virtual-node.grid-import,.power-network-node.virtual-node.grid-export { border-color: #4b5f70; background: linear-gradient(145deg,#1b2931,#151d21); }
+.power-network-node.network-connected { border-color: #82ad61; box-shadow: 0 0 0 1px #82ad6133,0 8px 20px #0003; }
+.power-network-node-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.power-node-icon { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 6px; color: #d7edbf; background: #2a3b29; font-size: 16px; }
+.power-node-kind,.node-state-on,.node-state-off { color: #91a18f; font-size: 7px; letter-spacing: .1em; }
+.node-state-on { color: #b8df98; }.node-state-off { color: #d4a36f; }
+.power-network-node > strong { color: #e2ecdf; font-size: 11px; }
+.power-network-node > small { color: var(--muted); font-size: 8px; line-height: 1.5; }
+.power-port { width: 100%; min-height: 30px; border: 1px solid #41543f; border-radius: 5px; background: #1b2b1d; color: #c8e2b5; font-size: 8px; font-weight: 750; letter-spacing: .06em; cursor: pointer; }
+.power-port.input-port { border-color: #426174; background: #1b2931; color: #a9d2e7; }
+.power-port.connect-ready { border-color: #9ac875; box-shadow: 0 0 0 1px #9ac87555; }
+.power-port.selected { border-color: #b4d98b; background: #344b2c; }
+.power-node-connections { color: #8e9b8e; font-size: 8px; }
+.power-node-library { grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); min-width: 0; }
+.power-node-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.power-node-actions span { margin-right: auto; color: #8e9b8e; font-size: 8px; }
+.power-node-actions button,.power-connection-row button { border: 1px solid #405044; border-radius: 4px; padding: 5px 7px; color: #b8c8b5; background: #202a22; font-size: 8px; cursor: pointer; }
+.power-connection-list { margin: 12px 0 18px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #171e19; }
+.power-connection-row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 9px 2px; border-top: 1px solid #29342c; color: #d5e1d1; font-size: 9px; }
+.power-connection-row b { color: #a6d17d; }.power-connection-row button { margin-left: auto; }
+.power-build-panel { margin-top: 12px; }
+@media (max-width: 640px) {
+ .power-network-toolbar { align-items: flex-start; }
+ .power-network-status { width: 100%; margin-left: 0; }
+ .power-network-canvas { padding: 9px; }
+ .power-node-library { grid-template-columns: 1fr; }
+ .power-connection-row { gap: 6px; }
+}

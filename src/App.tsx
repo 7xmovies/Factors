@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { machines } from "./content/machines";
+import { machines } from "./content";
 
 type Screen = "factory" | "power" | "management";
 

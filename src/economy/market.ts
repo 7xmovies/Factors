@@ -1,7 +1,7 @@
 import { machines, recipes, resources } from "../content";
 import type { FactoryGraph } from "../graph/types";
 import type { SimulationState } from "../simulation/types";
-import type { EconomyState, LedgerEntry } from "./types";
+import type { AutoSellPolicy, EconomyState, LedgerEntry } from "./types";
 
 const MIN_PRICE_INDEX = 8800;
 const MAX_PRICE_INDEX = 11200;
@@ -149,4 +149,109 @@ export function deliverWarehouseStock(
   state.warehouseInventory[resourceId] = Math.max(0, stock - quantity);
   if (state.warehouseInventory[resourceId] <= 1e-9) delete state.warehouseInventory[resourceId];
   return { ok: true, state };
+}
+
+
+export function configureAutoSell(
+  previous: EconomyState,
+  resourceId: string,
+  patch: Partial<AutoSellPolicy>
+): EconomyState {
+  const current = previous.autoSellPolicies[resourceId] ?? {
+    enabled: false,
+    reserveQuantity: 0,
+    minimumPrice: 0
+  };
+  const reserveQuantity = Number.isFinite(patch.reserveQuantity)
+    ? Math.max(0, Math.min(1_000_000, patch.reserveQuantity!))
+    : current.reserveQuantity;
+  const minimumPrice = Number.isFinite(patch.minimumPrice)
+    ? Math.max(0, Math.min(1_000_000, patch.minimumPrice!))
+    : current.minimumPrice;
+  return {
+    ...previous,
+    autoSellPolicies: {
+      ...previous.autoSellPolicies,
+      [resourceId]: {
+        enabled: patch.enabled ?? current.enabled,
+        reserveQuantity,
+        minimumPrice
+      }
+    }
+  };
+}
+
+export function setAutoSellEnabled(previous: EconomyState, enabled: boolean): EconomyState {
+  return { ...previous, autoSellEnabled: enabled };
+}
+
+export interface AutomaticSaleResult {
+  state: EconomyState;
+  simulation: SimulationState;
+  soldQuantities: Record<string, number>;
+  totalRevenueMilliCredits: number;
+}
+
+export function runAutomaticSales(
+  previous: EconomyState,
+  graph: FactoryGraph,
+  previousSimulation: SimulationState,
+  tick: number
+): AutomaticSaleResult {
+  if (!previous.autoSellEnabled) {
+    return { state: previous, simulation: previousSimulation, soldQuantities: {}, totalRevenueMilliCredits: 0 };
+  }
+
+  let state = previous;
+  let simulation = previousSimulation;
+  const soldQuantities: Record<string, number> = {};
+  let totalRevenueMilliCredits = 0;
+
+  for (const resource of resources) {
+    const policy = state.autoSellPolicies[resource.id];
+    if (!resource.canSell || !policy?.enabled) continue;
+    if (getMarketSellPrice(state, resource.id) + 1e-9 < policy.minimumPrice) continue;
+
+    const protectedByNode = getProtectedInventory(graph, simulation, resource.id);
+    const warehouseStock = state.warehouseInventory[resource.id] ?? 0;
+    const machineStock = graph.nodes.reduce((sum, node) => sum + (simulation.inventory[node.id]?.[resource.id] ?? 0), 0);
+    const protectedStock = Object.values(protectedByNode).reduce((sum, amount) => sum + amount, 0);
+    let saleBudget = Math.max(0, warehouseStock + machineStock - protectedStock - policy.reserveQuantity);
+    if (saleBudget <= 1e-9) continue;
+
+    const sources: { id: string; available: number }[] = [
+      { id: "warehouse", available: warehouseStock },
+      ...graph.nodes.map((node) => ({
+        id: node.id,
+        available: Math.max(0, (simulation.inventory[node.id]?.[resource.id] ?? 0) - (protectedByNode[node.id] ?? 0))
+      }))
+    ];
+
+    for (const source of sources) {
+      if (saleBudget <= 1e-9) break;
+      if (getMarketSellPrice(state, resource.id) + 1e-9 < policy.minimumPrice) break;
+      const quantity = Math.min(saleBudget, source.available);
+      if (quantity <= 1e-9) continue;
+      const result = sellResource(state, resource.id, quantity, source.available, tick, source.id);
+      if (!result.ok) continue;
+      state = result.state;
+      totalRevenueMilliCredits += Math.round(result.totalCredits * 1000);
+      soldQuantities[resource.id] = (soldQuantities[resource.id] ?? 0) + quantity;
+      saleBudget -= quantity;
+
+      if (source.id !== "warehouse") {
+        const currentInventory = simulation.inventory[source.id] ?? {};
+        const remaining = Math.max(0, (currentInventory[resource.id] ?? 0) - quantity);
+        const nextInventory = { ...currentInventory };
+        if (remaining <= 1e-9) delete nextInventory[resource.id];
+        else nextInventory[resource.id] = remaining;
+        simulation = {
+          ...simulation,
+          inventory: { ...simulation.inventory, [source.id]: nextInventory }
+        };
+      }
+    }
+  }
+
+  return { state, simulation, soldQuantities, totalRevenueMilliCredits };
 }

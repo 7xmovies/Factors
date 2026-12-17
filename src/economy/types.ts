@@ -13,6 +13,12 @@ export interface LedgerEntry {
   quantity?: number;
 }
 
+export interface AutoSellPolicy {
+  enabled: boolean;
+  reserveQuantity: number;
+  minimumPrice: number;
+}
+
 export interface EconomyState {
   balanceMilliCredits: number;
   lifetimeIncomeMilliCredits: number;
@@ -25,6 +31,8 @@ export interface EconomyState {
   pendingExportEnergyMwh: number;
   warehouseInventory: Record<string, number>;
   marketPriceIndex: Record<string, number>;
+  autoSellEnabled: boolean;
+  autoSellPolicies: Record<string, AutoSellPolicy>;
   lastSettlementTick: number;
   ledger: LedgerEntry[];
 }
@@ -48,6 +56,8 @@ export function createEconomyState(startingBalanceCredits = 10000): EconomyState
     pendingExportEnergyMwh: 0,
     warehouseInventory: {},
     marketPriceIndex: {},
+    autoSellEnabled: false,
+    autoSellPolicies: {},
     lastSettlementTick: -1,
     ledger: []
   };

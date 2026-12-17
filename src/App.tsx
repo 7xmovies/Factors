@@ -6,6 +6,8 @@ import type { PortEndpoint } from "./graph/types";
 import { createSimulationState } from "./simulation/types";
 import { tickSimulation } from "./simulation/engine";
 import { dispatchPower } from "./power/engine";
+import PowerWorkspace from "./PowerWorkspace";
+import { getPowerNetworkStatus, removePowerNodeConnections } from "./power/network";
 import { createPowerRuntimeState, DEFAULT_POWER_SETTINGS } from "./power/types";
 import type { PowerSettings } from "./power/types";
 import { availableImportCredits, createEconomyState, formatCreditBalance, settleElectricity } from "./economy/types";
@@ -60,8 +62,15 @@ function App() {
     const timer = window.setInterval(() => {
       const previousPower = powerRef.current;
       const account = economyRef.current;
-      const dispatch = dispatchPower(graph, simulationRef.current, previousPower, 0.25, powerSettings, {
-        availableImportCredits: availableImportCredits(account)
+      const network = getPowerNetworkStatus(graph.nodes.filter((node) => ["solar_panel", "solar_farm", "wind_turbine", "battery_bank"].includes(node.machineId)).map((node) => node.id));
+      const dispatchSettings = {
+        ...powerSettings,
+        gridImportEnabled: powerSettings.gridImportEnabled && network.gridImportConnected,
+        gridExportEnabled: powerSettings.gridExportEnabled && network.gridExportConnected
+      };
+      const dispatch = dispatchPower(graph, simulationRef.current, previousPower, 0.25, dispatchSettings, {
+        availableImportCredits: availableImportCredits(account),
+        connectedPowerNodeIds: network.connectedEquipmentIds
       });
       const importedDelta = Math.max(0, dispatch.state.importedEnergyMwh - previousPower.importedEnergyMwh);
       const exportedDelta = Math.max(0, dispatch.state.exportedEnergyMwh - previousPower.exportedEnergyMwh);
@@ -434,19 +443,13 @@ function App() {
       ) : screen === "power" ? (
         <section className="management-screen power-house-screen">
           <div className="screen-heading"><div><small className="eyebrow">FACTORY POWER MANAGEMENT</small><h1>Power House</h1><p>Generate, store, import and export electricity for the entire factory.</p></div><span className="phase-pill">{simulationRunning ? "LIVE DISPATCH" : "DISPATCH STANDBY"}</span></div>
-          <section className="power-equipment-panel">
-            <div className="power-equipment-heading"><div><small className="eyebrow">POWER INFRASTRUCTURE</small><h2>Build equipment</h2><p>Install generators and storage here. They stay out of the Factory production canvas.</p></div><span>{powerNodes.length} INSTALLED</span></div>
-            <div className="power-equipment-grid">
-              {powerEquipment.map((machine) => (
-                <article className="power-equipment-card" key={machine.id}>
-                  <div className="power-equipment-card-heading"><strong>{machine.name}</strong><span>₡{machine.buildCost.toLocaleString("en-US")}</span></div>
-                  <p>{machine.description}</p>
-                  <div className="power-equipment-meta"><span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span><span>{machine.id === "solar_panel" ? "2 MW generation" : machine.id === "solar_farm" ? "5 MW generation" : machine.id === "wind_turbine" ? "3 MW generation" : "20 MWh storage"}</span></div>
-                  <button className="build-machine-button" onClick={() => buildPowerEquipment(machine.id)}>＋ Install {machine.name}</button>
-                </article>
-              ))}
-            </div>
-          </section>
+          <PowerWorkspace
+            nodes={powerNodes}
+            equipment={powerEquipment}
+            onInstall={buildPowerEquipment}
+            onToggle={toggleEnabled}
+            onDelete={(nodeId) => { removePowerNodeConnections(nodeId); deleteNode(nodeId); }}
+          />
           <div className="metric-grid">
             <Metric label="Renewable generation" value={`${(powerRuntimeState.solarGenerationMw + powerRuntimeState.windGenerationMw).toFixed(1)} MW`} detail={`Solar ${powerRuntimeState.solarGenerationMw.toFixed(1)} · Wind ${powerRuntimeState.windGenerationMw.toFixed(1)} MW`} />
             <Metric label="Factory demand" value={`${powerRuntimeState.totalDemandMw.toFixed(1)} MW`} detail={`${powerRuntimeState.servedDemandMw.toFixed(1)} MW supplied`} />

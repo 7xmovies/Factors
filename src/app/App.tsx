@@ -192,7 +192,7 @@ function Workspace({ industry, unlockedTechnologyIds, researchBonuses, onResearc
       updateNode(dragNode.id, { x: snap ? Math.round(rawX / 20) * 20 : rawX, y: snap ? Math.round(rawY / 20) * 20 : rawY });
     } else if (pan) setOffset({ x: pan.x + event.clientX - pan.pointerX, y: pan.y + event.clientY - pan.pointerY });
   };
-  const stopPointer = () => { if(pendingPort&&snapTarget){const targetNode=nodes.find(node=>node.id===snapTarget.nodeId);const targetPort=targetNode?.inputs.find(port=>port.id===snapTarget.portId);if(targetNode&&targetPort)handlePort(targetNode,targetPort);} setDragNode(null); setPan(null); setSnapTarget(null); };
+  const stopPointer = () => { setDragNode(null); setPan(null); setSnapTarget(null); };
   const portPoint = (node: WorkspaceNode, direction: "input" | "output", portId: string) => {
     const list = direction === "input" ? node.inputs : node.outputs;
     const index = list.findIndex((port) => port.id === portId);

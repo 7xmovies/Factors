@@ -1,7 +1,7 @@
 import type { RecipeDefinition } from "../game/recipe";
 
 export const STARTER_RECIPES: RecipeDefinition[] = [
-  { id:"iron_smelting",name:"Iron smelting",industryId:"metallurgy",machineId:"smelter",durationSeconds:5,inputs:[{resourceId:"iron_ore",amount:3},{resourceId:"coal",amount:1}],outputs:[{resourceId:"iron_ingot",amount:2}],energyPerCycle:4 },
+  { id:"iron_smelting",name:"Iron smelting",industryId:"metallurgy",machineId:"smelter",durationSeconds:5,inputs:[{resourceId:"iron_ore",amount:3}],outputs:[{resourceId:"iron_ingot",amount:2}],energyPerCycle:4 },
   { id:"copper_smelting",name:"Copper smelting",industryId:"metallurgy",machineId:"smelter",durationSeconds:5,inputs:[{resourceId:"copper_ore",amount:3},{resourceId:"coal",amount:1}],outputs:[{resourceId:"copper_ingot",amount:2}],energyPerCycle:4 },
   { id:"aluminium_refining",name:"Aluminium refining",industryId:"metallurgy",machineId:"smelter",durationSeconds:6,inputs:[{resourceId:"bauxite",amount:3},{resourceId:"coal",amount:1}],outputs:[{resourceId:"aluminium",amount:2}],energyPerCycle:5 },
   { id:"silicon_refining",name:"Silicon purification",industryId:"electronics",machineId:"smelter",durationSeconds:7,inputs:[{resourceId:"quartz",amount:3},{resourceId:"coal",amount:1}],outputs:[{resourceId:"silicon",amount:2}],energyPerCycle:6 },

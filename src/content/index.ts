@@ -10,7 +10,7 @@ import { economy } from "./economy";
 import { progression } from "./progression";
 import { validateCatalogue } from "./validate";
 import { validateProgression } from "./progression_validate";
-import type { Catalogue, MachineDefinition } from "./types";
+import type { Catalogue, MachineDefinition, PortForm } from "./types";
 
 export const resources = [...starterResources, ...extendedResources];
 export const recipes = [...starterRecipes, ...extendedRecipes];
@@ -30,7 +30,7 @@ const withRecipePorts = (machine: MachineDefinition): MachineDefinition => {
       id: `${port.direction}-${port.resourceId}`,
       direction: port.direction,
       accepts: [port.resourceId],
-      form: resourceById.get(port.resourceId)?.form ?? "any",
+      form: (resourceById.get(port.resourceId)?.form ?? "any") as PortForm,
       ratePerSecond: port.amount / port.duration
     }))]
   };

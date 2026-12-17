@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { PointerEvent, WheelEvent } from "react";
 import { machines } from "./content";
 import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
@@ -17,6 +17,9 @@ function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
   const [pendingConnection, setPendingConnection] = useState<{ source: PortEndpoint; target: PortEndpoint; resources: string[] } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 32, y: 32 });
+  const panRef = useRef<{ pointerId: number; startX: number; startY: number; panX: number; panY: number } | null>(null);
   const dragRef = useRef<{ nodeId: string; pointerId: number; startX: number; startY: number; nodeX: number; nodeY: number } | null>(null);
   const graph = useGraphStore((state) => state.graph);
   const lastError = useGraphStore((state) => state.lastError);
@@ -77,7 +80,7 @@ function App() {
   const handleNodePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    moveNode(drag.nodeId, { x: drag.nodeX + event.clientX - drag.startX, y: drag.nodeY + event.clientY - drag.startY });
+    moveNode(drag.nodeId, { x: drag.nodeX + (event.clientX - drag.startX) / zoom, y: drag.nodeY + (event.clientY - drag.startY) / zoom });
   };
 
   const handleNodePointerUp = (event: PointerEvent<HTMLDivElement>) => {
@@ -85,6 +88,24 @@ function App() {
   };
 
   const powerNodes = placedMachines.filter(({ machine }) => machine?.sector === "power");
+  const handleCanvasPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest(".graph-node")) return;
+    panRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, panX: pan.x, panY: pan.y };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const handleCanvasPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = panRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setPan({ x: drag.panX + event.clientX - drag.startX, y: drag.panY + event.clientY - drag.startY });
+  };
+  const handleCanvasPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (panRef.current?.pointerId === event.pointerId) panRef.current = null;
+  };
+  const handleCanvasWheel = (event: WheelEvent<HTMLDivElement>) => {
+    if (!event.ctrlKey && Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+    event.preventDefault();
+    setZoom((current) => Math.min(1.6, Math.max(0.45, current * (event.deltaY < 0 ? 1.08 : 0.92))));
+  };
 
   return (
     <main className="app-shell">
@@ -141,14 +162,26 @@ function App() {
           <div className="canvas-area">
             <div className="canvas-toolbar">
               <div className="canvas-title"><span className="live-dot" />{currentTitle}<span className="subtle-separator">/</span><span className="muted">Node workspace</span></div>
-              <button className="primary-button" onClick={() => setLibraryOpen((open) => !open)}><span>＋</span> Machine library</button>
+              <div className="canvas-actions">
+                <div className="zoom-controls" aria-label="Canvas zoom controls">
+                  <button onClick={() => setZoom((value) => Math.max(0.45, Number((value - 0.1).toFixed(2))))} aria-label="Zoom out">−</button>
+                  <span>{Math.round(zoom * 100)}%</span>
+                  <button onClick={() => setZoom((value) => Math.min(1.6, Number((value + 0.1).toFixed(2))))} aria-label="Zoom in">＋</button>
+                  <button onClick={() => { setZoom(1); setPan({ x: 32, y: 32 }); }} aria-label="Reset canvas view">Reset</button>
+                </div>
+                <button className="primary-button" onClick={() => setLibraryOpen((open) => !open)}><span>＋</span> Machine library</button>
+              </div>
             </div>
             {lastError && <div className="graph-alert" role="alert"><span>{lastError.message}</span><button onClick={clearError} aria-label="Dismiss graph error">×</button></div>}
             {connectionSource && <div className="connection-hint" role="status">
               {pendingConnection ? <>Choose the resource for this connection: {pendingConnection.resources.map((resourceId) => <button key={resourceId} onClick={() => chooseConnectionResource(resourceId)}>{resourceId}</button>)}</> : <>Select a compatible input port to connect from {connectionSource.nodeId}.</>}
               <button onClick={() => { setConnectionSource(null); setPendingConnection(null); }}>Cancel</button>
             </div>}
-            <div className="factory-canvas graph-canvas" aria-label="Factory node canvas">
+            <div className="factory-canvas graph-canvas" aria-label="Factory node canvas"
+              onPointerDown={handleCanvasPointerDown} onPointerMove={handleCanvasPointerMove}
+              onPointerUp={handleCanvasPointerUp} onPointerCancel={handleCanvasPointerUp}
+              onWheel={handleCanvasWheel}>
+              <div className="graph-world" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
               <svg className="graph-edges" aria-hidden="true">
                 {graph.edges.map((edge) => {
                   const from = graph.nodes.find((node) => node.id === edge.fromNodeId);
@@ -187,6 +220,7 @@ function App() {
                 </div>
               )}
               <div className="canvas-coordinates">PLOT A-01 <span>·</span> {graph.nodes.length} NODES <span>·</span> {graph.edges.length} EDGES</div>
+              </div>
             </div>
           </div>
         </section>

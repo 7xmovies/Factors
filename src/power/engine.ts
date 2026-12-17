@@ -23,6 +23,7 @@ function machineDemand(nodeId: string, machineId: string, simulation: Simulation
 
 export interface PowerDispatchOptions {
   availableImportCredits?: number;
+  connectedPowerNodeIds?: string[];
 }
 
 export function dispatchPower(
@@ -39,10 +40,12 @@ export function dispatchPower(
 
   const delta = Math.min(deltaSeconds, 60);
   const hours = delta / 3600;
-  const batteryNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "battery_bank");
-  const solarNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "solar_panel");
-  const solarFarmNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "solar_farm");
-  const windNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "wind_turbine");
+  const connectedPowerNodeIds = options.connectedPowerNodeIds ? new Set(options.connectedPowerNodeIds) : null;
+  const isConnected = (nodeId: string) => !connectedPowerNodeIds || connectedPowerNodeIds.has(nodeId);
+  const batteryNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "battery_bank" && isConnected(node.id));
+  const solarNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "solar_panel" && isConnected(node.id));
+  const solarFarmNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "solar_farm" && isConnected(node.id));
+  const windNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "wind_turbine" && isConnected(node.id));
   const consumers = graph.nodes
     .filter((node) => node.enabled && !POWER_SOURCES_AND_UTILITY.has(node.machineId))
     .map((node) => ({ node, demand: machineDemand(node.id, node.machineId, simulation) }))

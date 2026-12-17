@@ -5,6 +5,9 @@ import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
 import { createSimulationState } from "./simulation/types";
 import { tickSimulation } from "./simulation/engine";
+import { dispatchPower } from "./power/engine";
+import { createPowerRuntimeState, DEFAULT_POWER_SETTINGS } from "./power/types";
+import type { PowerSettings } from "./power/types";
 
 type Screen = "factory" | "power" | "management";
 
@@ -18,6 +21,12 @@ function App() {
   const [screen, setScreen] = useState<Screen>("factory");
   const [simulationRunning, setSimulationRunning] = useState(false);
   const [simulation, setSimulation] = useState(createSimulationState);
+  const [powerSettings, setPowerSettings] = useState<PowerSettings>(DEFAULT_POWER_SETTINGS);
+  const [powerRuntimeState, setPowerRuntimeState] = useState(createPowerRuntimeState);
+  const simulationRef = useRef(simulation);
+  const powerRef = useRef(powerRuntimeState);
+  simulationRef.current = simulation;
+  powerRef.current = powerRuntimeState;
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
@@ -37,10 +46,15 @@ function App() {
   useEffect(() => {
     if (!simulationRunning) return;
     const timer = window.setInterval(() => {
-      setSimulation((current) => tickSimulation(graph, current, 0.25));
+      const dispatch = dispatchPower(graph, simulationRef.current, powerRef.current, 0.25, powerSettings);
+      powerRef.current = dispatch.state;
+      const nextSimulation = tickSimulation(graph, simulationRef.current, 0.25, { poweredNodeIds: dispatch.poweredNodeIds });
+      simulationRef.current = nextSimulation;
+      setPowerRuntimeState(dispatch.state);
+      setSimulation(nextSimulation);
     }, 250);
     return () => window.clearInterval(timer);
-  }, [graph, simulationRunning]);
+  }, [graph, simulationRunning, powerSettings]);
   const currentTitle = navigation.find((item) => item.id === screen)?.label ?? "Factory";
   const placedMachines = graph.nodes.map((node) => ({
     node,
@@ -133,7 +147,7 @@ function App() {
         <div className="status-strip" aria-label="Factory status">
           <div className="status-item balance"><span className="status-icon">₡</span><span><small>BALANCE</small><strong>10,000</strong></span></div>
           <div className="status-item"><span className="status-icon power-icon">ϟ</span><span><small>INSTALLED NODES</small><strong>{graph.nodes.length}</strong></span></div>
-          <div className="status-item generation"><span className="status-icon">⌁</span><span><small>CONNECTIONS</small><strong>{graph.edges.length}</strong></span></div>
+          <div className="status-item generation"><span className="status-icon">ϟ</span><span><small>POWER GEN</small><strong>{powerRuntimeState.totalGenerationMw.toFixed(1)} MW</strong></span></div>
           <span className={`preview-label ${simulationRunning ? "simulation-live" : ""}`}>{simulationRunning ? "SIMULATION RUNNING" : "SIMULATION PAUSED"}</span>
         </div>
         <button className="mobile-menu" onClick={() => setLibraryOpen((open) => !open)} aria-label="Toggle machine library">☰</button>
@@ -284,16 +298,39 @@ function App() {
           )}
         </section>
       ) : screen === "power" ? (
-        <section className="management-screen">
-          <div className="screen-heading"><div><small className="eyebrow">FACTORY INFRASTRUCTURE</small><h1>Power House</h1><p>Power House reads the same factory graph and will host generation, storage and grid controls.</p></div><span className="phase-pill">SHARED GRAPH</span></div>
+        <section className="management-screen power-house-screen">
+          <div className="screen-heading"><div><small className="eyebrow">FACTORY POWER MANAGEMENT</small><h1>Power House</h1><p>Generate, store, import and export electricity for the entire factory.</p></div><span className="phase-pill">{simulationRunning ? "LIVE DISPATCH" : "DISPATCH STANDBY"}</span></div>
           <div className="metric-grid">
-            <Metric label="Power machines" value={String(powerNodes.length)} detail="Placed on the shared graph" />
-            <Metric label="Factory nodes" value={String(graph.nodes.length)} detail="Across all workspaces" />
-            <Metric label="Network edges" value={String(graph.edges.length)} detail="Shared graph connections" />
-            <Metric label="Power dispatch" value="Not active" detail="Simulation arrives in Phase 5" />
+            <Metric label="Renewable generation" value={`${(powerRuntimeState.solarGenerationMw + powerRuntimeState.windGenerationMw).toFixed(1)} MW`} detail={`Solar ${powerRuntimeState.solarGenerationMw.toFixed(1)} · Wind ${powerRuntimeState.windGenerationMw.toFixed(1)} MW`} />
+            <Metric label="Factory demand" value={`${powerRuntimeState.totalDemandMw.toFixed(1)} MW`} detail={`${powerRuntimeState.servedDemandMw.toFixed(1)} MW supplied`} />
+            <Metric label="Grid import" value={`${powerRuntimeState.gridImportMw.toFixed(1)} MW`} detail={`₡${powerRuntimeState.electricityCost.toFixed(2)} lifetime cost`} />
+            <Metric label="Grid export" value={`${powerRuntimeState.gridExportMw.toFixed(1)} MW`} detail={`₡${powerRuntimeState.electricityRevenue.toFixed(2)} lifetime revenue`} />
           </div>
-          <div className="feature-panel"><span className="feature-icon">ϟ</span><div><h2>One network, dedicated power workspace</h2><p>Power infrastructure will use the same node and connection data as the Factory workspace, with dedicated power controls and electrical network rules.</p></div></div>
-          <div className="shared-node-list"><h2>Installed power infrastructure</h2>{powerNodes.length ? powerNodes.map(({ node, machine }) => <div key={node.id}>{machine?.name}<span>{node.id}</span></div>) : <p>No power machines placed yet. Build a Solar Array or another power machine from the Factory machine library.</p>}</div>
+          <div className="power-flow-panel">
+            <div className="power-flow-heading"><div><small className="eyebrow">LIVE ELECTRICAL BALANCE</small><h2>{powerRuntimeState.shortageMw > 0.001 ? "Power shortage detected" : "Power network balanced"}</h2></div><span className={powerRuntimeState.shortageMw > 0.001 ? "power-warning" : "power-ok"}>{powerRuntimeState.shortageMw.toFixed(2)} MW SHORTAGE</span></div>
+            <div className="power-flow-grid">
+              <div><small>GENERATION</small><strong>{powerRuntimeState.totalGenerationMw.toFixed(2)} MW</strong></div>
+              <div><small>BATTERY DISCHARGE</small><strong>{powerRuntimeState.batteryDischargeMw.toFixed(2)} MW</strong></div>
+              <div><small>BATTERY CHARGE</small><strong>{powerRuntimeState.batteryChargeMw.toFixed(2)} MW</strong></div>
+              <div><small>GRID IMPORT</small><strong>{powerRuntimeState.gridImportMw.toFixed(2)} MW</strong></div>
+            </div>
+          </div>
+          <div className="power-management-grid">
+            <section className="power-control-card">
+              <div className="power-card-heading"><div><small className="eyebrow">UTILITY CONNECTION</small><h2>External grid</h2></div><span>GRID</span></div>
+              <p>Buy electricity when local generation and battery reserves cannot cover demand. Sell unused renewable surplus when export is enabled.</p>
+              <div className="power-setting-row"><div><strong>Import electricity</strong><small>Limit {powerSettings.importLimitMw} MW · ₡{powerSettings.importPricePerMwh}/MWh</small></div><button className={powerSettings.gridImportEnabled ? "power-toggle active" : "power-toggle"} onClick={() => setPowerSettings((value) => ({ ...value, gridImportEnabled: !value.gridImportEnabled }))}>{powerSettings.gridImportEnabled ? "ON" : "OFF"}</button></div>
+              <div className="power-setting-row"><div><strong>Export surplus</strong><small>Limit {powerSettings.exportLimitMw} MW · ₡{powerSettings.exportPricePerMwh}/MWh</small></div><button className={powerSettings.gridExportEnabled ? "power-toggle active" : "power-toggle"} onClick={() => setPowerSettings((value) => ({ ...value, gridExportEnabled: !value.gridExportEnabled }))}>{powerSettings.gridExportEnabled ? "ON" : "OFF"}</button></div>
+            </section>
+            <section className="power-control-card">
+              <div className="power-card-heading"><div><small className="eyebrow">ENERGY STORAGE</small><h2>Battery system</h2></div><span>{powerNodes.filter(({node}) => node.machineId === "battery_bank").length} BANKS</span></div>
+              <p>Batteries absorb renewable surplus and discharge when production demand rises. A reserve protects stored energy.</p>
+              <div className="power-setting-row"><div><strong>Reserve level</strong><small>{powerSettings.batteryReservePercent}% minimum charge</small></div><div className="power-stepper"><button onClick={() => setPowerSettings((value) => ({ ...value, batteryReservePercent: Math.max(0, value.batteryReservePercent - 5) }))} aria-label="Lower battery reserve">−</button><button onClick={() => setPowerSettings((value) => ({ ...value, batteryReservePercent: Math.min(100, value.batteryReservePercent + 5) }))} aria-label="Raise battery reserve">＋</button></div></div>
+              {powerNodes.filter(({node}) => node.machineId === "battery_bank").map(({node}) => <div className="battery-level" key={node.id}><div><strong>{node.id}</strong><span>{(powerRuntimeState.batteryEnergyMwh[node.id] ?? 0).toFixed(2)} / 20 MWh</span></div><div className="battery-track"><i style={{ width: `${Math.min(100, (powerRuntimeState.batteryEnergyMwh[node.id] ?? 0) / 20 * 100)}%` }} /></div></div>)}
+              {!powerNodes.some(({node}) => node.machineId === "battery_bank") && <p className="power-empty">Build a Battery Bank in the machine library to store surplus energy.</p>}
+            </section>
+          </div>
+          <div className="shared-node-list"><h2>Installed power infrastructure</h2>{powerNodes.length ? powerNodes.map(({ node, machine }) => <div key={node.id}>{machine?.name}<span>{node.id} · {node.enabled ? "Enabled" : "Paused"}</span></div>) : <p>Build a Solar Array from the machine library to start generating electricity.</p>}</div>
         </section>
       ) : (
         <section className="management-screen">

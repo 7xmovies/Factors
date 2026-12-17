@@ -12,6 +12,14 @@ export function getMarketPrice(state: EconomyState, resourceId: string): number 
   return resource.basePrice * (state.marketPriceIndex[resourceId] ?? 10000) / 10000;
 }
 
+export function getMarketBuyPrice(state: EconomyState, resourceId: string): number {
+  return getMarketPrice(state, resourceId) * 1.05;
+}
+
+export function getMarketSellPrice(state: EconomyState, resourceId: string): number {
+  return getMarketPrice(state, resourceId) * 0.95;
+}
+
 function adjustPriceIndex(state: EconomyState, resourceId: string, quantity: number, stackLimit: number, direction: 1 | -1): void {
   const impact = Math.max(1, Math.round(quantity / Math.max(1, stackLimit) * 1200));
   const current = state.marketPriceIndex[resourceId] ?? 10000;

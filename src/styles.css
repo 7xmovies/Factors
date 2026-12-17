@@ -183,3 +183,7 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
   .graph-node { width: 214px; }
   .graph-edges { width: 1800px; height: 1400px; }
 }
+
+.graph-node-heading { touch-action: none; cursor: grab; user-select: none; }
+.graph-node-heading:active { cursor: grabbing; }
+.connection-hint button:not(:last-child) { padding: 5px 8px; border: 1px solid #526747; border-radius: 4px; background: #263a23; color: #d8edc7; }

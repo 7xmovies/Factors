@@ -395,3 +395,46 @@ body:has(.node-library.library-open)::before { content:""; position:fixed; z-ind
  .machine-modal-footer { padding:4px; }
  .machine-modal-footer button { height:34px; }
 }
+
+
+/* Power House and machine operations */
+.node-power-readout { display:block; margin:4px 0 1px; color:#91b9e7; font:8px 'DM Mono',monospace; letter-spacing:.2px; }
+.machine-control-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:10px 0; }
+.machine-control-actions button { min-height:36px; border:1px solid #42536a; border-radius:5px; color:#d8e5f6; background:#1b293c; font-size:10px; font-weight:700; }
+.machine-control-actions button:first-child { border-color:#bc812f; color:#f1b45d; background:#302719; }
+.machine-control-actions .danger-action { border-color:#743e43; color:#f19a9e; background:#321f28; }
+.powerhouse-backdrop { position:fixed; z-index:120; inset:0; display:grid; place-items:center; padding:18px; background:#050914c9; backdrop-filter:blur(5px); }
+.powerhouse-panel { display:flex; flex-direction:column; width:min(760px,100%); max-height:min(820px,calc(100dvh - 36px)); overflow:auto; border:1px solid #354760; border-radius:12px; color:#dce8f8; background:#111b2b; box-shadow:0 28px 100px #000e; }
+.powerhouse-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px; border-bottom:1px solid #2b3a50; }
+.powerhouse-heading h2 { margin:4px 0; color:#e6effd; font:23px 'DM Mono',monospace; }
+.powerhouse-heading p { margin:0; color:#91a4bf; font-size:11px; }
+.powerhouse-heading>button { width:36px; height:36px; border:1px solid #394b64; border-radius:6px; color:#dce8f8; background:#1c2a40; font-size:22px; }
+.powerhouse-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:14px 18px; }
+.powerhouse-metrics>div { display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid #2b3c54; border-radius:7px; background:#172438; }
+.powerhouse-metrics small { color:#8197b5; font:8px 'DM Mono',monospace; letter-spacing:1px; }
+.powerhouse-metrics strong { color:#e5a64c; font:19px 'DM Mono',monospace; }
+.powerhouse-add,.powerhouse-assets { display:grid; gap:7px; padding:10px 18px 16px; }
+.powerhouse-add>strong,.powerhouse-assets>strong { margin-bottom:3px; color:#b8cbe5; font:10px 'DM Mono',monospace; letter-spacing:1px; text-transform:uppercase; }
+.powerhouse-add { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.powerhouse-add>strong { grid-column:1/-1; }
+.powerhouse-add>button,.powerhouse-assets>button { display:flex; align-items:center; gap:10px; min-width:0; min-height:54px; padding:9px 11px; border:1px solid #2d4059; border-radius:7px; color:#dce8f8; background:#18263a; text-align:left; }
+.powerhouse-add>button>span:first-child,.asset-icon { display:grid; place-items:center; width:34px; height:34px; flex:0 0 auto; border-radius:6px; color:#f0a343; background:#382b1c; font-size:19px; }
+.powerhouse-add>button>span:nth-child(2),.asset-copy { display:flex; flex:1; flex-direction:column; gap:4px; min-width:0; font-size:11px; font-weight:700; }
+.powerhouse-add>button small,.asset-copy small { color:#899db9; font-size:8px; font-weight:400; }
+.powerhouse-add>button>b { margin-left:auto; color:#efa03e; font-size:18px; }
+.powerhouse-add>button:disabled { opacity:.4; }
+.powerhouse-assets { border-top:1px solid #2b3a50; }
+.powerhouse-assets>p { margin:0; padding:14px; border:1px dashed #3a4b63; border-radius:7px; color:#91a4bf; font-size:11px; }
+.powerhouse-assets>button { min-height:50px; }
+.powerhouse-assets>button>strong { margin-left:auto; color:#8fc7ed; font:11px 'DM Mono',monospace; white-space:nowrap; }
+@media(max-width:600px) {
+ .powerhouse-backdrop { padding:8px; }
+ .powerhouse-panel { max-height:calc(100dvh - 16px); }
+ .powerhouse-heading { padding:12px; }
+ .powerhouse-heading h2 { font-size:18px; }
+ .powerhouse-metrics { gap:5px; padding:9px; }
+ .powerhouse-metrics>div { padding:8px; }
+ .powerhouse-metrics strong { font-size:14px; }
+ .powerhouse-add,.powerhouse-assets { padding:8px 10px 12px; }
+ .powerhouse-add { grid-template-columns:1fr; }
+}

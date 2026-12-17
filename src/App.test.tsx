@@ -48,7 +48,9 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Build Solar Array" }));
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
     expect(screen.getByRole("heading", { name: "Power House" })).toBeInTheDocument();
-    expect(screen.getAllByText("1").length).toBeGreaterThan(0);
+    expect(screen.getByText("Solar Array")).toBeInTheDocument();
+    expect(screen.getByText("node-1 · Enabled")).toBeInTheDocument();
+    expect(screen.getByText("External grid")).toBeInTheDocument();
   });
 
   it("switches to Factory Management and reads shared graph totals", () => {

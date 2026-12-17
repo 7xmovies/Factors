@@ -183,7 +183,7 @@ function App() {
                     <span>₡{machine.buildCost.toLocaleString("en-US")}</span>
                     <span>{machine.powerDemandMw} MW</span>
                   </div>
-                  <button className="build-machine-button" onClick={() => buildMachine(machine.id)}>＋ Build {machine.name}</button>
+                  <button className="build-machine-button" onClick={() => buildMachine(machine.id)}><span aria-hidden="true">＋</span> Build {machine.name}</button>
                 </article>
               ))}
             </div>

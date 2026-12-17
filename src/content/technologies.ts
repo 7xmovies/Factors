@@ -2,7 +2,7 @@ import type { TechnologyDefinition } from "./types";
 
 export const technologies: TechnologyDefinition[] = [
   { id: "basic_extraction", name: "Basic Extraction", description: "Unlocks efficient mineral extraction.", branch: "extraction", unlockLevel: 1, researchCost: 0, prerequisites: [], unlocksMachines: ["iron_extractor", "water_pump"] },
-  { id: "ore_processing", name: "Ore Processing", description: "Introduces mineral preparation and smelting.", branch: "metallurgy", unlockLevel: 3, researchCost: 120, prerequisites: ["basic_extraction"], unlocksMachines: ["crusher", "ore_washer", "smelter"] },
+  { id: "ore_processing", name: "Ore Processing", description: "Introduces mineral preparation and smelting.", branch: "metallurgy", unlockLevel: 2, researchCost: 120, prerequisites: ["basic_extraction"], unlocksMachines: ["crusher", "ore_washer", "smelter"] },
   { id: "steelmaking", name: "Steelmaking", description: "Enables structural steel production.", branch: "metallurgy", unlockLevel: 5, researchCost: 260, prerequisites: ["ore_processing"], unlocksMachines: ["steel_furnace"] },
   { id: "industrial_chemistry", name: "Industrial Chemistry", description: "Unlocks petroleum and chemical processing.", branch: "chemistry", unlockLevel: 10, researchCost: 650, prerequisites: ["steelmaking"], unlocksMachines: ["oil_refinery", "chemical_reactor"] },
   { id: "polymer_science", name: "Polymer Science", description: "Enables synthetic materials.", branch: "chemistry", unlockLevel: 13, researchCost: 900, prerequisites: ["industrial_chemistry"], unlocksMachines: ["polymer_plant", "rubber_plant"] },

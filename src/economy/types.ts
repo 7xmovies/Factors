@@ -1,0 +1,114 @@
+export type LedgerCategory = "electricity-import" | "electricity-export";
+
+export interface LedgerEntry {
+  id: string;
+  tick: number;
+  category: LedgerCategory;
+  amountMilliCredits: number;
+  energyMwh: number;
+  unitPriceCreditsPerMwh: number;
+  counterparty: "external-grid";
+  description: string;
+}
+
+export interface EconomyState {
+  balanceMilliCredits: number;
+  lifetimeIncomeMilliCredits: number;
+  lifetimeExpenseMilliCredits: number;
+  importRemainderMilliCredits: number;
+  exportRemainderMilliCredits: number;
+  lastSettlementTick: number;
+  ledger: LedgerEntry[];
+}
+
+export interface ElectricitySettlement {
+  state: EconomyState;
+  importedCostCredits: number;
+  exportedRevenueCredits: number;
+}
+
+export function createEconomyState(startingBalanceCredits = 10000): EconomyState {
+  return {
+    balanceMilliCredits: Math.max(0, Math.round(startingBalanceCredits * 1000)),
+    lifetimeIncomeMilliCredits: 0,
+    lifetimeExpenseMilliCredits: 0,
+    importRemainderMilliCredits: 0,
+    exportRemainderMilliCredits: 0,
+    lastSettlementTick: -1,
+    ledger: []
+  };
+}
+
+export function availableImportCredits(state: EconomyState): number {
+  return Math.max(0, (state.balanceMilliCredits - state.importRemainderMilliCredits) / 1000);
+}
+
+export function settleElectricity(
+  previous: EconomyState,
+  importedEnergyMwh: number,
+  exportedEnergyMwh: number,
+  importPriceCreditsPerMwh: number,
+  exportPriceCreditsPerMwh: number,
+  tick: number
+): ElectricitySettlement {
+  if (!Number.isInteger(tick) || tick <= previous.lastSettlementTick) {
+    return { state: previous, importedCostCredits: 0, exportedRevenueCredits: 0 };
+  }
+
+  const state: EconomyState = { ...previous, ledger: [...previous.ledger], lastSettlementTick: tick };
+  let importedCostMilli = 0;
+  let exportedRevenueMilli = 0;
+
+  if (Number.isFinite(importedEnergyMwh) && importedEnergyMwh > 0 && importPriceCreditsPerMwh >= 0) {
+    const exactMilli = importedEnergyMwh * importPriceCreditsPerMwh * 1000 + state.importRemainderMilliCredits;
+    importedCostMilli = Math.min(state.balanceMilliCredits, Math.floor(exactMilli + 1e-9));
+    state.importRemainderMilliCredits = Math.max(0, exactMilli - importedCostMilli);
+    if (importedCostMilli > 0) {
+      state.balanceMilliCredits -= importedCostMilli;
+      state.lifetimeExpenseMilliCredits += importedCostMilli;
+      state.ledger.unshift({
+        id: `electricity-import-${tick}`,
+        tick,
+        category: "electricity-import",
+        amountMilliCredits: -importedCostMilli,
+        energyMwh: importedEnergyMwh,
+        unitPriceCreditsPerMwh: importPriceCreditsPerMwh,
+        counterparty: "external-grid",
+        description: `Imported ${importedEnergyMwh.toFixed(6)} MWh from the utility grid`
+      });
+    }
+  }
+
+  if (Number.isFinite(exportedEnergyMwh) && exportedEnergyMwh > 0 && exportPriceCreditsPerMwh >= 0) {
+    const exactMilli = exportedEnergyMwh * exportPriceCreditsPerMwh * 1000 + state.exportRemainderMilliCredits;
+    exportedRevenueMilli = Math.floor(exactMilli + 1e-9);
+    state.exportRemainderMilliCredits = Math.max(0, exactMilli - exportedRevenueMilli);
+    if (exportedRevenueMilli > 0) {
+      state.balanceMilliCredits += exportedRevenueMilli;
+      state.lifetimeIncomeMilliCredits += exportedRevenueMilli;
+      state.ledger.unshift({
+        id: `electricity-export-${tick}`,
+        tick,
+        category: "electricity-export",
+        amountMilliCredits: exportedRevenueMilli,
+        energyMwh: exportedEnergyMwh,
+        unitPriceCreditsPerMwh: exportPriceCreditsPerMwh,
+        counterparty: "external-grid",
+        description: `Exported ${exportedEnergyMwh.toFixed(6)} MWh to the utility grid`
+      });
+    }
+  }
+
+  return {
+    state,
+    importedCostCredits: importedCostMilli / 1000,
+    exportedRevenueCredits: exportedRevenueMilli / 1000
+  };
+}
+
+export function formatCreditBalance(balanceMilliCredits: number): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3
+  }).format(balanceMilliCredits / 1000);
+}

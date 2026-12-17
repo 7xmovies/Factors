@@ -16,6 +16,6 @@ export function validateConnection(nodes:GraphNode[],edges:NodeConnection[],cand
  const kind=source.kind??source.definitionId??"";
  const produced=kind==="mine"?[String(source.settings.resourceId??"iron_ore")]:OUTPUTS[out.id]??[];
  const accepted=input.accepts??INPUTS[input.id]??[];
- if(target.kind!=="storage"&&target.definitionId!=="storage"&&produced.length&&accepted.length&&!produced.some(id=>accepted.includes(id)))return fail("incompatible-resource","These ports do not carry compatible resources.");
+ if(target.kind!=="storage"&&target.definitionId!=="storage"&&produced.length&&accepted.length&&!produced.some(id=>accepted.includes(id)))return fail("incompatible-resource","These ports do not carry compatible resources."); if(candidate.resourceId==="electricity"){const sourceVoltage=Number(source.settings.outputVoltageKV??(kind==="transformer"?0.4:11));const targetVoltage=Number(target.settings.inputVoltageKV??0.4);if(Math.abs(sourceVoltage-targetVoltage)>0.001)return fail("incompatible-resource",`Voltage mismatch: ${sourceVoltage} kV output cannot connect to ${targetVoltage} kV input. Use a transformer.`);}
  return {valid:true};
 }

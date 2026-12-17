@@ -13,7 +13,7 @@ describe("NODEWORKS foundation shell", () => {
     fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
     expect(screen.getByLabelText("Available machine catalogue")).toBeInTheDocument();
     expect(screen.getByText("Iron Ore Extractor")).toBeInTheDocument();
-    expect(screen.getByText("12 machines")).toBeInTheDocument();
+    expect(screen.getByText("13 machines")).toBeInTheDocument();
   });
 
   it("switches to the Power House view", () => {

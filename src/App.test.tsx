@@ -102,6 +102,6 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Factory/ }));
     fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
     expect(screen.getByText("iron ore")).toBeInTheDocument();
-    expect(screen.getByText("3.00")).toBeInTheDocument();
+    expect(screen.getAllByText("3.00").length).toBeGreaterThan(0);
   });
 });

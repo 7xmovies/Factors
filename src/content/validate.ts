@@ -1,7 +1,7 @@
 import type { Catalogue } from "./types";
 
 export interface CatalogueIssue {
-  code: "duplicate-id" | "invalid-value" | "unknown-resource" | "unknown-machine" | "unknown-recipe" | "recipe-machine-mismatch" | "port-resource-mismatch" | "unreachable-resource";
+  code: "duplicate-id" | "invalid-value" | "unknown-resource" | "unknown-machine" | "unknown-recipe" | "recipe-machine-mismatch" | "port-resource-mismatch" | "recipe-port-mismatch" | "unreachable-resource";
   path: string;
   message: string;
 }
@@ -36,7 +36,7 @@ export function validateCatalogue(catalogue: Catalogue): CatalogueIssue[] {
         issues.push({ code: "invalid-value", path: `${path}.ports[${portIndex}]`, message: "Ports need an ID, accepted resources and a positive transfer rate." });
       }
       port.accepts.forEach((resourceId) => {
-        if (!resourceIds.has(resourceId)) issues.push({ code: "port-resource-mismatch", path: `${path}.ports[${portIndex}]`, message: `Unknown port resource "${resourceId}".` });
+        if (!resourceIds.has(resourceId)) issues.push({ code: "port-resource-mismatch", path: `${path}.ports[${portIndex}]`, message: `Unknown port resource "${resourceId}".` });\n        const resource = catalogue.resources.find((item) => item.id === resourceId);\n        if (resource && port.form !== "any" && port.form !== resource.form) issues.push({ code: "port-resource-mismatch", path: `${path}.ports[${portIndex}]`, message: `Port form does not match resource "${resourceId}".` });
       });
     });
   });

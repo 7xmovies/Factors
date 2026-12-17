@@ -63,8 +63,8 @@ export default function PowerWorkspace({ nodes, equipment, onInstall, onToggle, 
             <article className={`power-network-node virtual-node ${virtual.kind}`} key={virtual.id} data-node-id={virtual.id}>
               <div className="power-network-node-top"><span className="power-node-icon">{virtual.icon}</span><span className="power-node-kind">{virtual.kind === "bus" ? "DISTRIBUTION" : virtual.kind === "factory" ? "CONSUMER" : "UTILITY"}</span></div>
               <strong>{virtual.title}</strong><small>{virtual.subtitle}</small>
-              {virtual.id !== "grid-export" && <button className={`power-port input-port ${source ? "connect-ready" : ""}`} onClick={() => connectTarget(virtual.id)}>＋ INPUT</button>}
-              {virtual.id !== "factory-grid" && <button className="power-port output-port" onClick={() => setSource(virtual.id)}>OUTPUT →</button>}
+              {(virtual.id === "power-bus" || virtual.id === "grid-export") && <button className={`power-port input-port ${source ? "connect-ready" : ""}`} aria-label={`Connect input on ${virtual.title}`} onClick={() => connectTarget(virtual.id)}>＋ INPUT</button>}
+              {(virtual.id === "power-bus" || virtual.id === "grid-import") && <button className="power-port output-port" aria-label={`Connect output from ${virtual.title}`} onClick={() => setSource(virtual.id)}>OUTPUT →</button>}
               <span className="power-node-connections">{nodeConnectionCount(virtual.id)} connections</span>
             </article>
           ))}
@@ -79,8 +79,8 @@ export default function PowerWorkspace({ nodes, equipment, onInstall, onToggle, 
                 <strong>{machine?.name ?? node.machineId}</strong>
                 <small>{node.id} · {node.machineId === "solar_panel" ? "2 MW generation" : node.machineId === "solar_farm" ? "5 MW generation" : node.machineId === "wind_turbine" ? "3 MW generation" : "20 MWh storage"}</small>
                 <div className="power-node-ports">
-                  {isBattery && <button className={`power-port input-port ${source ? "connect-ready" : ""}`} onClick={() => connectTarget(node.id)}>＋ CHARGE INPUT</button>}
-                  <button className={`power-port output-port ${outputReady ? "selected" : ""}`} onClick={() => setSource(node.id)}>{isBattery ? "DISCHARGE OUTPUT →" : "GENERATION OUTPUT →"}</button>
+                  {isBattery && <button className={`power-port input-port ${source ? "connect-ready" : ""}`} aria-label={`Connect charge input on ${machine?.name ?? node.machineId}`} onClick={() => connectTarget(node.id)}>＋ CHARGE INPUT</button>}
+                  <button className={`power-port output-port ${outputReady ? "selected" : ""}`} aria-label={`Connect output from ${machine?.name ?? node.machineId}`} onClick={() => setSource(node.id)}>{isBattery ? "DISCHARGE OUTPUT →" : "GENERATION OUTPUT →"}</button>
                 </div>
                 <div className="power-node-actions">
                   <span>{nodeConnectionCount(node.id)} links</span>

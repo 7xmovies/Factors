@@ -28,8 +28,10 @@ function App() {
   const [economyState, setEconomyState] = useState(() => createEconomyState(economyConfig.startingBalance));
   const simulationRef = useRef(simulation);
   const powerRef = useRef(powerRuntimeState);
+  const economyRef = useRef<EconomyState>(economyState);
   simulationRef.current = simulation;
   powerRef.current = powerRuntimeState;
+  economyRef.current = economyState;
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);

@@ -50,7 +50,7 @@ export function createSimulationState(nodes:{id:string;kind:MachineKind;settings
 }
 export function syncSimulationNodes(state:SimulationState,nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
   const old=new Map(state.nodes.map(n=>[n.id,n]));
-  return {...state,nodes:nodes.map(n=>{const prior=old.get(n.id);return prior?{...prior,kind:n.kind,settings:{...prior.settings,...n.settings},enabled:n.settings.enabled!==false}:{id:n.id,kind:n.kind,enabled:n.settings.enabled!==false,settings:{...n.settings},inventory:n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{},progress:0,status:"idle" as const,produced:0,consumed:0,powerUsed:0};})};
+  return {...state,nodes:nodes.map(n=>{const prior=old.get(n.id);return prior?{...prior,kind:n.kind,settings:{...prior.settings,...n.settings},enabled:n.settings.enabled!==false}:{id:n.id,kind:n.kind,enabled:n.settings.enabled!==false,settings:{...n.settings},inventory:n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{},progress:0,status:"idle" as const,produced:0,consumed:0,powerUsed:0,powerGenerated:0};})};
 }
 export function stepSimulation(state:SimulationState,connections:NodeConnection[],powerConfig:PowerDispatchConfig={}):SimulationState{
   const nodes=state.nodes.map(n=>({...n,inventory:{...n.inventory},settings:{...n.settings},powerUsed:0,powerGenerated:0}));

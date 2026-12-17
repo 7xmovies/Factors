@@ -187,3 +187,29 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .graph-node-heading { touch-action: none; cursor: grab; user-select: none; }
 .graph-node-heading:active { cursor: grabbing; }
 .connection-hint button:not(:last-child) { padding: 5px 8px; border: 1px solid #526747; border-radius: 4px; background: #263a23; color: #d8edc7; }
+
+/* Touch-friendly graph canvas navigation */
+.canvas-actions { display: flex; align-items: center; gap: 10px; }
+.zoom-controls { display: flex; align-items: center; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: #151c17; }
+.zoom-controls button { min-width: 30px; min-height: 30px; padding: 4px 7px; border: 0; border-radius: 4px; background: #202a22; color: #dce8d8; cursor: pointer; }
+.zoom-controls button:hover { background: #30402f; color: var(--green); }
+.zoom-controls span { min-width: 43px; color: #aeb9ae; text-align: center; font-size: 10px; font-variant-numeric: tabular-nums; }
+.graph-canvas { overflow: hidden; touch-action: none; cursor: grab; }
+.graph-canvas:active { cursor: grabbing; }
+.graph-world { position: absolute; left: 0; top: 0; width: 2400px; height: 1800px; transform-origin: 0 0; will-change: transform; }
+.graph-edges { width: 2400px; height: 1800px; }
+.graph-node { cursor: default; }
+.graph-node-heading { cursor: grab; }
+.graph-node-heading:active { cursor: grabbing; }
+@media (max-width: 700px) {
+  .canvas-actions { gap: 6px; }
+  .zoom-controls { gap: 2px; }
+  .zoom-controls button { min-width: 28px; min-height: 32px; }
+  .zoom-controls button:last-child { font-size: 9px; }
+  .canvas-toolbar .primary-button { padding: 8px 9px; font-size: 10px; }
+}
+@media (max-width: 420px) {
+  .canvas-title .muted, .canvas-title .subtle-separator { display: none; }
+  .canvas-toolbar { gap: 6px; }
+  .zoom-controls button:last-child { display: none; }
+}

@@ -502,7 +502,7 @@ function App() {
             <Metric label="Connections" value={String(graph.edges.length)} detail="Typed resource links" />
             <Metric label="Lifetime net cash flow" value={`₡${formatCreditBalance(economyState.lifetimeIncomeMilliCredits - economyState.lifetimeExpenseMilliCredits)}`} detail="All settled income minus expenses" />
           </div>
-          <div className="feature-panel"><span className="feature-icon">⌂</span><div><h2>Factory network overview</h2><p>Factory Management, Factory Workspace and Power House share one factory state. Electricity imports and exports settle directly against the factory treasury and appear in the transaction ledger.</p></div></div>
+          <div className="feature-panel"><span className="feature-icon">⌂</span><div><h2>Factory network overview</h2><p>Factory Workspace, Power House, Industrial Market and Factory Management share one factory state. Resource purchases, sales and electricity trades settle against the same treasury and transaction ledger.</p></div></div>
         </section>
       )}
       <footer className="bottom-bar"><span>NODEWORKS <b>0.1.0 GRAPH ENGINE</b></span><span>DESIGN BUILD <i>●</i></span></footer>

@@ -87,7 +87,7 @@ function Workspace({ industry, unlockedTechnologyIds, researchBonuses, onResearc
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [snap, setSnap] = useState(true);
-  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [libraryOpen, setLibraryOpen] = useState(() => window.matchMedia("(max-width: 760px)").matches);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [pendingPort, setPendingPort] = useState<{ nodeId: string; portId: string } | null>(null);
   const [connectionError, setConnectionError] = useState("");

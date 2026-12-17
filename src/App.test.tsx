@@ -84,4 +84,24 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.queryByRole("complementary", { name: "Machine inspector" })).not.toBeInTheDocument();
   });
 
+
+  it("buys materials into the warehouse and delivers them to a compatible machine", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Smelter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Market" }));
+    expect(screen.getByRole("heading", { name: "Industrial Market" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Market quantity" }), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Buy into warehouse" }));
+    expect(screen.getByText("₡9,976.00")).toBeInTheDocument();
+    expect(screen.getByText("3.00")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Destination machine" }), { target: { value: "node-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Deliver Iron Ore to selected machine" }));
+    expect(screen.getByText(/Delivered 3.00 Iron Ore to Smelter/)).toBeInTheDocument();
+    expect(screen.getByText(/Your central warehouse is empty/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Factory" }));
+    fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
+    expect(screen.getByText("iron ore")).toBeInTheDocument();
+    expect(screen.getByText("3.00")).toBeInTheDocument();
+  });
 });

@@ -28,7 +28,7 @@ export function placeMachine(
   });
 }
 
-function findPort(graph: FactoryGraph, endpoint: PortEndpoint, machines: MachineDefinition[]) {
+function findPort(graph: FactoryGraph, endpoint: PortEndpoint, machines: MachineDefinition[]): { node: GraphNode; port: MachineDefinition["ports"][number] } | { error: GraphError } {
   const node = graph.nodes.find((item) => item.id === endpoint.nodeId);
   if (!node) return { error: { code: "unknown-node" as const, message: `Node "${endpoint.nodeId}" was not found.` } } as const;
   const machine = machines.find((item) => item.id === node.machineId);

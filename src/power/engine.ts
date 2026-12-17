@@ -21,12 +21,17 @@ function machineDemand(nodeId: string, machineId: string, simulation: Simulation
   return Math.max(machine.powerDemandMw, activeDemand, maximumRecipeDemand);
 }
 
+export interface PowerDispatchOptions {
+  availableImportCredits?: number;
+}
+
 export function dispatchPower(
   graph: FactoryGraph,
   simulation: SimulationState,
   previous: PowerRuntimeState,
   deltaSeconds: number,
-  settings: PowerSettings
+  settings: PowerSettings,
+  options: PowerDispatchOptions = {}
 ): PowerDispatchResult {
   if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) {
     return { state: previous, poweredNodeIds: [] };
@@ -71,8 +76,11 @@ export function dispatchPower(
     }
   }
 
+  const affordableImportMw = settings.importPricePerMwh > 0
+    ? Math.max(0, options.availableImportCredits ?? Number.POSITIVE_INFINITY) / (settings.importPricePerMwh * hours)
+    : Number.POSITIVE_INFINITY;
   const gridImportMw = settings.gridImportEnabled
-    ? Math.min(Math.max(0, settings.importLimitMw), deficitMw)
+    ? Math.min(Math.max(0, settings.importLimitMw), deficitMw, affordableImportMw)
     : 0;
   const availableMw = renewableMw + batteryDischargeMw + gridImportMw;
   let remainingMw = availableMw;

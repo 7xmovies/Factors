@@ -10,7 +10,7 @@ import { createPowerRuntimeState, DEFAULT_POWER_SETTINGS } from "./power/types";
 import type { PowerSettings } from "./power/types";
 import { availableImportCredits, createEconomyState, formatCreditBalance, settleElectricity } from "./economy/types";
 import type { EconomyState } from "./economy/types";
-import { buyResource, deliverWarehouseStock, getMarketPrice, getSellableMachineInventory, sellResource } from "./economy/market";
+import { buyResource, deliverWarehouseStock, getMarketBuyPrice, getMarketPrice, getMarketSellPrice, getSellableMachineInventory, sellResource } from "./economy/market";
 
 type Screen = "factory" | "power" | "market" | "management";
 
@@ -168,7 +168,10 @@ function App() {
   const marketResource = resources.find((resource) => resource.id === marketResourceId) ?? resources[0]!;
   const marketAmount = Number(marketQuantity);
   const marketUnitPrice = getMarketPrice(economyState, marketResourceId);
-  const marketPreviewMilli = Math.round(marketUnitPrice * (Number.isFinite(marketAmount) ? marketAmount : 0) * 1000);
+  const marketBuyUnitPrice = getMarketBuyPrice(economyState, marketResourceId);
+  const marketSellUnitPrice = getMarketSellPrice(economyState, marketResourceId);
+  const marketBuyPreviewMilli = Math.round(marketBuyUnitPrice * (Number.isFinite(marketAmount) ? marketAmount : 0) * 1000);
+  const marketSellPreviewMilli = Math.round(marketSellUnitPrice * (Number.isFinite(marketAmount) ? marketAmount : 0) * 1000);
   const machineStock = graph.nodes.filter((node) => (simulation.inventory[node.id]?.[marketResourceId] ?? 0) > 0);
   const sellableForSource = marketSource === "warehouse"
     ? (economyState.warehouseInventory[marketResourceId] ?? 0)
@@ -449,9 +452,9 @@ function App() {
               <label className="market-field"><span>Resource</span><select value={marketResourceId} onChange={(event) => { setMarketResourceId(event.target.value); setMarketNotice(null); }} aria-label="Market resource">
                 {resources.filter((resource) => resource.canBuy || resource.canSell).map((resource) => <option key={resource.id} value={resource.id}>{resource.name}</option>)}
               </select></label>
-              <div className="market-price-strip"><div><small>CURRENT UNIT PRICE</small><strong>₡{marketUnitPrice.toFixed(2)}</strong></div><div><small>BASE PRICE</small><strong>₡{marketResource.basePrice.toFixed(2)}</strong></div><div><small>PRICE INDEX</small><strong>{((economyState.marketPriceIndex[marketResourceId] ?? 10000) / 100).toFixed(1)}%</strong></div></div>
+              <div className="market-price-strip"><div><small>BUY PRICE / UNIT</small><strong>₡{marketBuyUnitPrice.toFixed(2)}</strong></div><div><small>SELL PRICE / UNIT</small><strong>₡{marketSellUnitPrice.toFixed(2)}</strong></div><div><small>PRICE INDEX</small><strong>{((economyState.marketPriceIndex[marketResourceId] ?? 10000) / 100).toFixed(1)}%</strong></div></div>
               <label className="market-field"><span>Quantity</span><input aria-label="Market quantity" type="number" min="0.01" max="1000000" step="0.01" value={marketQuantity} onChange={(event) => setMarketQuantity(event.target.value)} /></label>
-              <div className="market-preview"><span>Estimated total</span><strong>₡{formatCreditBalance(marketPreviewMilli)}</strong></div>
+              <div className="market-preview"><span>Estimated buy cost</span><strong>₡{formatCreditBalance(marketBuyPreviewMilli)}</strong></div><div className="market-preview"><span>Estimated sale proceeds</span><strong>₡{formatCreditBalance(marketSellPreviewMilli)}</strong></div>
               <div className="market-trade-actions">
                 <button className="market-buy-button" disabled={!marketResource.canBuy || !Number.isFinite(marketAmount) || marketAmount <= 0} onClick={performMarketBuy}>Buy into warehouse</button>
                 <button className="market-sell-button" disabled={!marketResource.canSell || !Number.isFinite(marketAmount) || marketAmount <= 0 || marketAmount > sellableForSource + 1e-9} onClick={performMarketSell}>Sell selected stock</button>

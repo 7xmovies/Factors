@@ -25,6 +25,16 @@ describe("power dispatch", () => {
     expect(result.state.shortageMw).toBe(0);
   });
 
+  it("only dispatches generators connected to the Factory Grid when topology is supplied", () => {
+    const graph = graphWith("solar_panel", "iron_extractor");
+    const isolated = dispatchPower(graph, createSimulationState(), createPowerRuntimeState(), 1, DEFAULT_POWER_SETTINGS, { connectedPowerNodeIds: [] });
+    expect(isolated.state.solarGenerationMw).toBe(0);
+    expect(isolated.poweredNodeIds).toEqual([]);
+    const connected = dispatchPower(graph, createSimulationState(), createPowerRuntimeState(), 1, DEFAULT_POWER_SETTINGS, { connectedPowerNodeIds: ["node-1"] });
+    expect(connected.state.solarGenerationMw).toBe(2);
+    expect(connected.poweredNodeIds).toContain("node-2");
+  });
+
   it("blocks production when generation is insufficient and grid import is disabled", () => {
     const graph = graphWith("iron_extractor");
     const result = dispatchPower(graph, createSimulationState(), createPowerRuntimeState(), 1, DEFAULT_POWER_SETTINGS);

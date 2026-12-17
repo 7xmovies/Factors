@@ -51,12 +51,12 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open power equipment picker" }));
     fireEvent.click(screen.getByRole("button", { name: "Install Solar Array" }));
     expect(screen.getAllByText("Solar Array").length).toBeGreaterThan(0);
-    expect(screen.getByText("node-1 · 2 MW")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Toggle grid and treasury drawer" }));
-    expect(screen.getByText("Grid & Treasury")).toBeInTheDocument();
-    expect(screen.getByText("Electricity ledger")).toBeInTheDocument();
-    expect(screen.getByText(/No electricity settlements recorded yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Factory$/ }));
+    expect(screen.getByText("node-1 · Enabled")).toBeInTheDocument();
+    expect(screen.getByText("External grid")).toBeInTheDocument();
+    expect(screen.getByText("Electricity account")).toBeInTheDocument();
+    expect(screen.getAllByText("10,000.00").length).toBeGreaterThan(0);
+    expect(screen.getByText(/No electricity transactions yet/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /Factory/ })[0]!);
     expect(screen.queryByText("Solar Array")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Build your first production node." })).toBeInTheDocument();
   });
@@ -70,8 +70,8 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect input on Power Bus" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect output from Power Bus" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect input on Factory Grid" }));
-    expect(screen.getByText("2.0 MW · 1/1")).toBeInTheDocument();
-    expect(screen.getByText("2.0 MW gen · LINKED")).toBeInTheDocument();
+    expect(screen.getByText("1 / 1 CONNECTED")).toBeInTheDocument();
+    expect(screen.getAllByText("2 connections")).toHaveLength(2);
   });
 
   it("auto-wires Power House nodes and displays installed capacity totals", () => {

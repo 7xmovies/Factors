@@ -5,18 +5,25 @@ Implement one coherent milestone at a time. Do not add new systems until the cur
 ## Phase 0 — Design lock
 Approve resources, machines, recipes, levels, unlock dependencies, economy, and power rules. Resolve units and provisional values. Deliverable: approved baseline.
 
-## Phase 1 — Application foundation — IN PROGRESS
+## Phase 1 — Application foundation — COMPLETE
 - [x] React + TypeScript + Vite application shell.
 - [x] Canvas-first responsive workspace shell and separate Factory, Power House, and Factory Management views.
 - [x] Collapsible machine library entry point and compact status HUD layout.
 - [x] Typecheck, build, and test scripts plus initial unit/UI tests.
-- [ ] Install dependencies and run typecheck, tests, and production build in a Node.js environment.
-- [ ] Add CI workflow after the initial local checks are confirmed.
+- [x] Install dependencies and run typecheck, tests, and production build in GitHub Actions.
+- [x] Add GitHub Actions CI for pushes and pull requests to `main`.
 
 Deliverable: minimal app shell with passing checks; the shell must not be described as a playable simulation.
 
-## Phase 2 — Content schema
-Define resource, machine, port, recipe, technology, level, mission, contract, market, and power schemas. Load data from files and validate IDs, references, recipe reachability, and unlock dependencies. Deliverable: validated starter catalogue.
+## Phase 2 — Content schema — IN PROGRESS
+- [x] Define typed resource, machine, port, recipe, and catalogue contracts.
+- [x] Move starter resources, machines, and recipes into data modules.
+- [x] Validate stable IDs, references, numeric values, recipe ownership, port resources, and input reachability.
+- [x] Display the data-backed machine catalogue in the collapsible library.
+- [ ] Extend catalogue coverage to every planned machine and product family.
+- [ ] Add dependency-aware unlock validation and economy/progression content schemas.
+
+Deliverable: validated, data-driven starter catalogue; broader content and progression schemas remain in progress.
 
 ## Phase 3 — Graph engine
 Implement typed nodes, ports, edges, connection validation, graph operations, and separate Factory/Power House views over shared network data. Deliverable: tested graph engine independent of UI.

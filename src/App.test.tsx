@@ -42,18 +42,20 @@ describe("NODEWORKS graph workspace", () => {
     expect(useGraphStore.getState().graph.edges[0]?.resourceId).toBe("copper_ore");
   });
 
-  it("switches to Power House and reads the shared graph", () => {
+  it("installs power generators inside the Power House, not on the factory canvas", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Build Solar Array" }));
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
     expect(screen.getByRole("heading", { name: "Power House" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Install Solar Array/ }));
     expect(screen.getByText("Solar Array")).toBeInTheDocument();
     expect(screen.getByText("node-1 · Enabled")).toBeInTheDocument();
     expect(screen.getByText("External grid")).toBeInTheDocument();
     expect(screen.getByText("Electricity account")).toBeInTheDocument();
     expect(screen.getAllByText("10,000.00").length).toBeGreaterThan(0);
     expect(screen.getByText(/No electricity transactions yet/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Factory/ }));
+    expect(screen.queryByText("Solar Array")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Build your first production node." })).toBeInTheDocument();
   });
 
   it("switches to Factory Management and reads shared graph totals", () => {

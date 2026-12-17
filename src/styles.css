@@ -307,3 +307,32 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
   .power-flow-heading h2 { font-size: 14px; }
   .power-control-card { padding: 14px; }
 }
+
+/* Phase 6 — live treasury and electricity ledger */
+.economy-overview-panel { margin: 18px 0 22px; padding: 19px; border: 1px solid var(--line); border-radius: 9px; background: linear-gradient(145deg, #1b241d, #141a16); }
+.economy-account-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.economy-account-heading h2 { margin: 5px 0 0; font-size: 17px; }
+.economy-account-heading > strong { color: #c5e8a5; font-size: 23px; font-variant-numeric: tabular-nums; }
+.economy-account-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 17px 0; }
+.economy-account-metrics > div { display: grid; gap: 6px; padding: 12px; border: 1px solid #2a382d; border-radius: 6px; background: #131a15; }
+.economy-account-metrics small { color: var(--muted); font-size: 8px; letter-spacing: .1em; }
+.economy-account-metrics strong { color: #dcebd3; font-size: 15px; font-variant-numeric: tabular-nums; }
+.electricity-ledger { border-top: 1px solid #2b382d; padding-top: 13px; }
+.ledger-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 7px; }
+.ledger-heading h3 { margin: 0; font-size: 12px; color: #dce6d9; }
+.ledger-heading span { color: var(--muted); font-size: 9px; }
+.ledger-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #263128; }
+.ledger-row > div { display: grid; gap: 4px; min-width: 0; }
+.ledger-row > div strong { color: #dce6d9; font-size: 10px; }
+.ledger-row small { color: var(--muted); font-size: 9px; }
+.ledger-row > strong { flex-shrink: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
+.ledger-expense { color: #e4a18d; }
+.ledger-income { color: #b8dc94; }
+.ledger-empty { color: var(--muted); font-size: 10px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .economy-overview-panel { padding: 14px; }
+  .economy-account-heading > strong { font-size: 19px; }
+  .economy-account-metrics { grid-template-columns: 1fr; gap: 7px; }
+  .economy-account-metrics > div { grid-template-columns: 1fr auto; align-items: center; }
+  .economy-account-metrics strong { font-size: 13px; }
+}

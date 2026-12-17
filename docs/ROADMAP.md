@@ -28,7 +28,7 @@ Deliverable: minimal app shell with passing checks; the shell must not be descri
 
 Deliverable: complete first-pass data-driven content registry. Numeric balance remains provisional; systems are definitions only and are not yet simulated.
 
-## Phase 3 — Graph engine — IN PROGRESS
+## Phase 3 — Graph engine — COMPLETE
 - [x] Define stable graph node, edge, endpoint and error contracts.
 - [x] Implement pure graph operations for placement, connection, movement, pause/resume and deletion.
 - [x] Validate port direction, resource compatibility, duplicate edges and per-port transfer capacity.

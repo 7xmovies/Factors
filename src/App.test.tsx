@@ -11,7 +11,9 @@ describe("NODEWORKS foundation shell", () => {
   it("opens the machine library from the canvas", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
-    expect(screen.getByText("Machine catalogue")).toBeInTheDocument();
+    expect(screen.getByLabelText("Available machine catalogue")).toBeInTheDocument();
+    expect(screen.getByText("Iron Ore Extractor")).toBeInTheDocument();
+    expect(screen.getByText("12 machines")).toBeInTheDocument();
   });
 
   it("switches to the Power House view", () => {

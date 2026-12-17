@@ -104,4 +104,19 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByText("iron ore")).toBeInTheDocument();
     expect(screen.getAllByText("3.00").length).toBeGreaterThan(0);
   });
+
+  it("configures automatic selling with per-resource reserves and price floors", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Market/ }));
+    expect(screen.getByRole("button", { name: "Enable automatic selling" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enable automatic selling" }));
+    expect(screen.getByRole("button", { name: "Pause automatic selling" })).toBeInTheDocument();
+    const ironAutoSell = screen.getByRole("checkbox", { name: "Auto sell Iron Ore" });
+    fireEvent.click(ironAutoSell);
+    expect(ironAutoSell).toBeChecked();
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Reserve Iron Ore" }), { target: { value: "25" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Minimum price Iron Ore" }), { target: { value: "9.5" } });
+    expect(screen.getByRole("spinbutton", { name: "Reserve Iron Ore" })).toHaveValue(25);
+    expect(screen.getByRole("spinbutton", { name: "Minimum price Iron Ore" })).toHaveValue(9.5);
+  });
 });

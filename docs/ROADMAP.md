@@ -35,7 +35,7 @@ Deliverable: complete first-pass data-driven content registry. Numeric balance r
 - [x] Add a shared Zustand graph store.
 - [x] Connect the Factory workspace to real node placement and typed port connections.
 - [x] Make Power House and Factory Management read the same graph state.
-- [ ] Add robust touch dragging, connection rerouting and graph viewport controls.
+- [x] Add touch/pointer node dragging and multi-resource connection selection.\n- [ ] Add graph pan/zoom, edge rerouting and richer inspector controls.
 - [ ] Complete automated typecheck, test and production-build verification.
 
 Deliverable: interactive, validated graph foundation; production simulation remains a later phase.

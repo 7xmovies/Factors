@@ -91,6 +91,10 @@ function App() {
     node,
     machine: machines.find((machine) => machine.id === node.machineId)
   })).filter((item) => item.machine);
+  const factoryPlacedMachines = placedMachines.filter(({ machine }) => machine?.sector !== "power");
+  const powerEquipment = machines.filter((machine) => machine.sector === "power");
+  const factoryNodeIds = new Set(factoryPlacedMachines.map(({ node }) => node.id));
+  const factoryEdges = graph.edges.filter((edge) => factoryNodeIds.has(edge.fromNodeId) && factoryNodeIds.has(edge.toNodeId));
 
   const buildMachine = (machineId: string) => {
     const index = graph.nodes.length;
@@ -145,6 +149,10 @@ function App() {
   };
 
   const powerNodes = placedMachines.filter(({ machine }) => machine?.sector === "power");
+  const buildPowerEquipment = (machineId: string) => {
+    const index = powerNodes.length;
+    addMachine(machineId, { x: 48 + (index % 3) * 260, y: 48 + Math.floor(index / 3) * 220 });
+  };
   const selectedNode = graph.nodes.find((node) => node.id === selectedNodeId) ?? null;
   const selectedMachine = selectedNode ? machines.find((machine) => machine.id === selectedNode.machineId) ?? null : null;
   const selectedRecipes = selectedMachine ? recipes.filter((recipe) => selectedMachine.recipeIds.includes(recipe.id)) : [];
@@ -276,8 +284,8 @@ function App() {
               <button className="icon-button" onClick={() => setLibraryOpen(false)} aria-label="Close machine library">×</button>
             </div>
             <div className="machine-list" aria-label="Available machine catalogue">
-              <div className="catalogue-summary"><strong>{machines.length} machines</strong><span>Select a machine to place it on the node canvas.</span></div>
-              {machines.map((machine) => (
+              <div className="catalogue-summary"><strong>{machines.filter((machine) => machine.sector !== "power").length} machines</strong><span>Select a production machine to place it on the node canvas. Power equipment is installed in the Power House.</span></div>
+              {machines.filter((machine) => machine.sector !== "power").map((machine) => (
                 <article className="machine-card" key={machine.id}>
                   <div className="machine-card-top"><strong>{machine.name}</strong><span className="machine-sector">{machine.sector}</span></div>
                   <p>{machine.description}</p>
@@ -317,14 +325,14 @@ function App() {
               onWheel={handleCanvasWheel}>
               <div className="graph-world" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
               <svg className="graph-edges" aria-hidden="true">
-                {graph.edges.map((edge) => {
+                {factoryEdges.map((edge) => {
                   const from = graph.nodes.find((node) => node.id === edge.fromNodeId);
                   const to = graph.nodes.find((node) => node.id === edge.toNodeId);
                   if (!from || !to) return null;
                   return <g key={edge.id}><path d={`M ${from.x + 112} ${from.y + 112} C ${from.x + 180} ${from.y + 112}, ${to.x + 44} ${to.y + 112}, ${to.x + 112} ${to.y + 112}`} /><text x={(from.x + to.x) / 2 + 112} y={(from.y + to.y) / 2 + 102}>{edge.resourceId}</text></g>;
                 })}
               </svg>
-              {placedMachines.map(({ node, machine }) => machine && (
+              {factoryPlacedMachines.map(({ node, machine }) => machine && (
                 <article className={`graph-node ${node.enabled ? "" : "paused"} ${selectedNodeId === node.id ? "selected" : ""}`} key={node.id} style={{ left: node.x, top: node.y }}>
                   <div className="graph-node-heading" onPointerDown={(event) => handleNodePointerDown(event, node)} onPointerMove={handleNodePointerMove} onPointerUp={handleNodePointerUp} onPointerCancel={handleNodePointerUp}><span className="node-status" /><div><strong>{machine.name}</strong><small>{node.id} · {machine.sector}</small></div><span className={`runtime-pill runtime-${simulation.machineStatus[node.id]?.state ?? "idle"}`}>{simulation.machineStatus[node.id]?.state ?? "idle"}</span></div>
                   <div className="node-ports">
@@ -344,7 +352,7 @@ function App() {
                   </div>
                 </article>
               ))}
-              {graph.nodes.length === 0 && (
+              {factoryPlacedMachines.length === 0 && (
                 <div className="canvas-empty">
                   <div className="empty-grid-icon"><span>＋</span></div>
                   <h1>Build your first production node.</h1>
@@ -353,7 +361,7 @@ function App() {
                   <small>GRAPH ENGINE · PRODUCTION SIMULATION READY</small>
                 </div>
               )}
-              <div className="canvas-coordinates">PLOT A-01 <span>·</span> {graph.nodes.length} NODES <span>·</span> {graph.edges.length} EDGES</div>
+              <div className="canvas-coordinates">PLOT A-01 <span>·</span> {factoryPlacedMachines.length} NODES <span>·</span> {factoryEdges.length} EDGES</div>
               </div>
             </div>
           </div>
@@ -403,6 +411,19 @@ function App() {
       ) : screen === "power" ? (
         <section className="management-screen power-house-screen">
           <div className="screen-heading"><div><small className="eyebrow">FACTORY POWER MANAGEMENT</small><h1>Power House</h1><p>Generate, store, import and export electricity for the entire factory.</p></div><span className="phase-pill">{simulationRunning ? "LIVE DISPATCH" : "DISPATCH STANDBY"}</span></div>
+          <section className="power-equipment-panel">
+            <div className="power-equipment-heading"><div><small className="eyebrow">POWER INFRASTRUCTURE</small><h2>Build equipment</h2><p>Install generators and storage here. They stay out of the Factory production canvas.</p></div><span>{powerNodes.length} INSTALLED</span></div>
+            <div className="power-equipment-grid">
+              {powerEquipment.map((machine) => (
+                <article className="power-equipment-card" key={machine.id}>
+                  <div className="power-equipment-card-heading"><strong>{machine.name}</strong><span>₡{machine.buildCost.toLocaleString("en-US")}</span></div>
+                  <p>{machine.description}</p>
+                  <div className="power-equipment-meta"><span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span><span>{machine.id === "solar_panel" ? "2 MW generation" : "20 MWh storage"}</span></div>
+                  <button className="build-machine-button" onClick={() => buildPowerEquipment(machine.id)}>＋ Install {machine.name}</button>
+                </article>
+              ))}
+            </div>
+          </section>
           <div className="metric-grid">
             <Metric label="Renewable generation" value={`${(powerRuntimeState.solarGenerationMw + powerRuntimeState.windGenerationMw).toFixed(1)} MW`} detail={`Solar ${powerRuntimeState.solarGenerationMw.toFixed(1)} · Wind ${powerRuntimeState.windGenerationMw.toFixed(1)} MW`} />
             <Metric label="Factory demand" value={`${powerRuntimeState.totalDemandMw.toFixed(1)} MW`} detail={`${powerRuntimeState.servedDemandMw.toFixed(1)} MW supplied`} />

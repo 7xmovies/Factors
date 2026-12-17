@@ -165,3 +165,39 @@ Stable ID, machine kind, exact input quantities, output quantities, duration, po
 
 ### Validation
 Reject duplicate IDs, unknown resource references, invalid quantities, missing machine references, unreachable inputs without a purchase or extraction source, circular recipes without an external input, impossible unlock dependencies, and economically impossible chains.
+
+
+## 6. Implemented data registry (Phase 2)
+
+The current TypeScript registry is split into focused data modules under `src/content/` and is validated at import time.
+
+| Dataset | Current coverage |
+|---|---:|
+| Resources and products | 49 |
+| Machines and infrastructure | 77 |
+| Production recipes | 27 |
+| Technology definitions | 9 |
+| Chapter missions | 5 |
+| Player progression levels | 30 |
+
+### Implemented content families
+- Resources: extraction ores, fuels, industrial minerals, process water, gases, refined metals, petroleum and chemical products, polymers, silicon materials, electronics, energy-storage products, machinery, vehicles, robotics and aerospace components.
+- Machines: extraction, mineral processing, metallurgy, chemicals, electronics, manufacturing, storage, logistics, power generation and grid control, research, market, maintenance, quality, expansion and environmental support.
+- Recipes: starter smelting and chemical routes plus metal forming, casting, alloying, petroleum refining, polymers, silicon crystal and wafer processing, processors, sensors, batteries, machinery, vehicles, robots and aerospace components.
+- Technology: prerequisite-linked research branches with machine unlock references.
+- Missions: chapter objectives, prerequisites, credit/experience rewards and technology rewards.
+- Progression: 30 ordered level thresholds and repeat-action diminishing-return settings.
+- Economy: integer-credit policy, bounded hybrid market movement, transaction categories, MWh-based electricity settlement, protected reserves and explicit opt-in auto-sale.
+
+### Validation guarantees
+- Unique resource, machine, port, recipe, technology and mission IDs.
+- Resource forms must match machine port forms.
+- Every recipe input and output must be accepted by a matching machine port.
+- Every recipe must be registered by its machine; every machine recipe reference must resolve.
+- Recipe inputs must be reachable from a purchasable/extractable source through a chain of recipes; circular-only sources do not satisfy reachability.
+- Technology and mission references must resolve; prerequisite graphs must be acyclic.
+- Technology unlock levels cannot be later than the machine level they unlock.
+- Level thresholds must be sequential and strictly increasing.
+- Economy safety invariants and anti-farming bounds are checked.
+
+All current prices, build costs, research costs, processing times and unlock levels remain balance-tuning baselines, not final values. Content definitions do not yet execute production, research, contracts, market transactions or power dispatch; those systems arrive in their respective engine phases.

@@ -5,8 +5,15 @@ Implement one coherent milestone at a time. Do not add new systems until the cur
 ## Phase 0 — Design lock
 Approve resources, machines, recipes, levels, unlock dependencies, economy, and power rules. Resolve units and provisional values. Deliverable: approved baseline.
 
-## Phase 1 — Application foundation
-Recreate clean TypeScript + React + Vite app; add formatting, linting, typecheck, tests, and CI; establish domain folders. Deliverable: minimal app shell with passing checks.
+## Phase 1 — Application foundation — IN PROGRESS
+- [x] React + TypeScript + Vite application shell.
+- [x] Canvas-first responsive workspace shell and separate Factory, Power House, and Factory Management views.
+- [x] Collapsible machine library entry point and compact status HUD layout.
+- [x] Typecheck, build, and test scripts plus initial unit/UI tests.
+- [ ] Install dependencies and run typecheck, tests, and production build in a Node.js environment.
+- [ ] Add CI workflow after the initial local checks are confirmed.
+
+Deliverable: minimal app shell with passing checks; the shell must not be described as a playable simulation.
 
 ## Phase 2 — Content schema
 Define resource, machine, port, recipe, technology, level, mission, contract, market, and power schemas. Load data from files and validate IDs, references, recipe reachability, and unlock dependencies. Deliverable: validated starter catalogue.

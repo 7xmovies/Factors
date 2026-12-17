@@ -80,7 +80,7 @@ function NavButton({ active, onClick, children }: { active: boolean; onClick: ()
   return <button className={`nav-button ${active ? "active" : ""}`} onClick={onClick}>{children}</button>;
 }
 
-function Workspace({ industry, unlockedTechnologyIds, researchBonuses, onResearchPointsEarned }: { industry: (typeof INDUSTRIES)[number]; unlockedTechnologyIds:string[]; researchBonuses:{productionBonusPercent:number;powerEfficiencyPercent:number}; onResearchPointsEarned:(amount:number)=>void; onNavigate:(panel:Panel)=>void }) {
+function Workspace({ industry, unlockedTechnologyIds, researchBonuses, onResearchPointsEarned, onNavigate }: { industry: (typeof INDUSTRIES)[number]; unlockedTechnologyIds:string[]; researchBonuses:{productionBonusPercent:number;powerEfficiencyPercent:number}; onResearchPointsEarned:(amount:number)=>void; onNavigate:(panel:Panel)=>void }) {
   const [nodes, setNodes] = useState<WorkspaceNode[]>([]);
   const [connections, setConnections] = useState<NodeConnection[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);

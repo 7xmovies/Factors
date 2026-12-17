@@ -1,6 +1,6 @@
 # NODEWORKS — Finance and Market Specification
 
-**Status:** Design baseline. All example prices and rates are balance configuration, not final constants.
+**Status:** Design baseline with live electricity settlement implemented. Other market and finance actions remain planned. All example prices and rates are balance configuration, not final constants.
 
 ## 1. Financial model
 
@@ -138,3 +138,19 @@ Contracts define required goods, quantities, quality if applicable, deadline, re
 9. Retry a transaction event; verify it does not settle twice.
 10. Expand factory; verify one debit, one capacity increase, and one ledger record.
 11. Save/reload and verify balance, debt, ledger, market state, and reservations remain consistent.
+
+
+## 10. Implemented electricity settlement (NODEWORKS Phase 6 starter)
+
+The current application connects Power House grid trades to the live factory account:
+
+- New factory accounts start with the configured 10,000 credits.
+- The account uses integer milli-credits internally (1 credit = 1,000 milli-credits) so short simulation ticks do not accumulate floating-point money errors.
+- Every simulation tick settles newly imported/exported MWh against the configured per-MWh tariff.
+- Import settlement deducts credits; export settlement adds credits.
+- Grid import dispatch is capped by the spendable account balance, including fractional milli-credit cost reserved between ticks. An unaffordable import cannot power a machine and cannot overdraw the account.
+- The ledger records electricity category, signed amount, MWh, tariff, tick, transaction ID, and external-grid counterparty.
+- A tick-based idempotency guard prevents duplicate settlement of the same simulation interval.
+- The global balance HUD, Power House treasury, lifetime electricity expense/income and recent transaction list read from the same account state.
+
+This is session runtime state in the current milestone. Durable IndexedDB save/load, cloud sync, general market purchases/sales, machine construction charges, maintenance, contracts, and full financial reporting remain future work.

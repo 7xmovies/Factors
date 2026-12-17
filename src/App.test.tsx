@@ -107,7 +107,7 @@ describe("NODEWORKS graph workspace", () => {
 
   it("configures automatic selling with per-resource reserves and price floors", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Market/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Market/ })[0]);
     expect(screen.getByRole("button", { name: "Enable automatic selling" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enable automatic selling" }));
     expect(screen.getByRole("button", { name: "Pause automatic selling" })).toBeInTheDocument();

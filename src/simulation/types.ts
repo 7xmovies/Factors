@@ -1,5 +1,3 @@
-import type { FactoryGraph } from "../graph/types";
-
 export type MachineRuntimeState = "idle" | "extracting" | "processing" | "waiting-input" | "waiting-output" | "paused" | "no-power";
 
 export interface ActiveRecipe {

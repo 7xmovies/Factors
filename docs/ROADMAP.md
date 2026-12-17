@@ -46,8 +46,21 @@ Implement deterministic ticks, atomic input reservation, recipe progress, output
 ## Phase 5 — Power infrastructure
 Implement solar, wind, fuel generators, batteries, grid imports/exports, substations, transformers, priorities, power saving, fuel accounting, and energy ledger. Deliverable: tested power scenarios and separate Power House.
 
-## Phase 6 — Economy and market
-Implement bounded hybrid pricing, manual/bulk buy/sell, per-resource automatic sale rules, stock reserves, ledger, contracts, and credit protection. Deliverable: profitable, auditable starter loop.
+## Phase 6 — Economy and market — IN PROGRESS
+- [x] Create the starter factory treasury with 10,000 credits.
+- [x] Use fixed-precision milli-credits for account balances and settlements.
+- [x] Deduct utility electricity imports using actual imported MWh × tariff.
+- [x] Credit electricity exports using actual exported MWh × tariff.
+- [x] Enforce import affordability before dispatch; insufficient funds cannot overdraw the account or power an under-supplied machine.
+- [x] Add append-only electricity transaction records with tick idempotency.
+- [x] Connect the global balance HUD and Power House treasury/ledger to the same account.
+- [x] Test import/export settlement, fractional precision, duplicate protection and import affordability.
+- [ ] Implement manual and bulk resource buying/selling.
+- [ ] Add inventory reservation-aware automatic sales and market pricing.
+- [ ] Add construction, maintenance, research, contracts and expansion transactions.
+- [ ] Add persistent ledger/account save and financial reports.
+
+Deliverable: live, tested electricity billing and export income. Full market and finance gameplay remains in progress.
 
 ## Phase 7 — Progression and research
 Implement XP, level milestones, technology trees, missions, reputation, and enforced unlocks. Prevent trivial XP farming. Deliverable: playable chapters 1–3.

@@ -165,7 +165,7 @@ The Market workspace provides a first playable buy/sell loop:
 - Warehouse stock can be delivered to a selected machine only when that machine has a compatible input port. Delivery also checks the machine's local resource capacity.
 - Sales can use warehouse stock or machine-local inventory. The machine-local sale quantity is reduced by the complete input set required for its next immediately eligible recipe. Inputs already reserved by an active recipe have already left local inventory and cannot be sold.
 - A sale is rejected if it exceeds the available, unprotected stock. Failed purchases and sales have no balance, inventory, or ledger side effects.
-- The first market pricing model adjusts a per-resource mid-price index in response to player buy/sell volume. The mid-price index is bounded to 88–112% of catalogue base price. A 5% bid/ask spread makes purchases cost 5% above the mid price and sales return 5% below it, preventing instant buy/sell arbitrage.
+- The first market pricing model adjusts a per-resource mid-price index in response to player buy/sell volume. The mid-price index is bounded to 88–112% of catalogue base price. A 7% bid/ask spread makes purchases cost 7% above the mid price and sales return 7% below it. The maximum single-trade mid-price movement is 12%, and the spread is sized to prevent immediate buy-then-sell or sell-then-buy loops from generating risk-free credits.
 - Every completed purchase and sale records resource, quantity, unit price, signed milli-credit amount, simulation tick, counterparty, and description in the shared append-only ledger.
 - General lifetime income/expense includes market and electricity activity. Separate lifetime electricity totals keep Power House reporting accurate.
 

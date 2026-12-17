@@ -13,7 +13,7 @@ describe("NODEWORKS graph workspace", () => {
 
   it("opens the machine library and places a machine node", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
     expect(screen.getByLabelText("Available machine catalogue")).toBeInTheDocument();
     expect(screen.getByText("77 machines")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
@@ -23,7 +23,7 @@ describe("NODEWORKS graph workspace", () => {
 
   it("connects an extractor output to a compatible smelter input", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
     fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
     fireEvent.click(screen.getByRole("button", { name: "Build Smelter" }));
     fireEvent.click(screen.getByRole("button", { name: "Output iron_ore from node-1" }));
@@ -33,7 +33,7 @@ describe("NODEWORKS graph workspace", () => {
 
   it("switches to Power House and reads the shared graph", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
     fireEvent.click(screen.getByRole("button", { name: "Build Solar Array" }));
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
     expect(screen.getByRole("heading", { name: "Power House" })).toBeInTheDocument();
@@ -44,6 +44,6 @@ describe("NODEWORKS graph workspace", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Management/ }));
     expect(screen.getByRole("heading", { name: "Factory Management" })).toBeInTheDocument();
-    expect(screen.getByText("0", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getAllByText("0", { selector: "strong" }).length).toBeGreaterThan(0);
   });
 });

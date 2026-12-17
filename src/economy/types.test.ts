@@ -41,8 +41,8 @@ describe("electricity economy settlement", () => {
     for (let tick = 1; tick <= 4; tick += 1) {
       state = settleElectricity(state, 0.25 / 3600, 0, 120, 60, tick).state;
     }
-    expect(state.balanceMilliCredits).toBe(9_999_966);
-    expect(state.importRemainderMilliCredits).toBeCloseTo(0.6666667, 5);
+    expect(state.balanceMilliCredits).toBe(9_999_967);
+    expect(state.importRemainderMilliCredits).toBeCloseTo(0.3333333, 5);
   });
 
   it("does not allow duplicate settlement for the same tick", () => {

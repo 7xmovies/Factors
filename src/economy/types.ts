@@ -7,7 +7,7 @@ export interface LedgerEntry {
   amountMilliCredits: number;
   energyMwh: number;
   unitPriceCreditsPerMwh: number;
-  counterparty: "external-grid";
+  counterparty: "external-grid" | "industrial-market";
   description: string;
   resourceId?: string;
   quantity?: number;

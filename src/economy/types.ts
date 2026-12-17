@@ -17,6 +17,8 @@ export interface EconomyState {
   lifetimeExpenseMilliCredits: number;
   importRemainderMilliCredits: number;
   exportRemainderMilliCredits: number;
+  pendingImportEnergyMwh: number;
+  pendingExportEnergyMwh: number;
   lastSettlementTick: number;
   ledger: LedgerEntry[];
 }
@@ -34,6 +36,8 @@ export function createEconomyState(startingBalanceCredits = 10000): EconomyState
     lifetimeExpenseMilliCredits: 0,
     importRemainderMilliCredits: 0,
     exportRemainderMilliCredits: 0,
+    pendingImportEnergyMwh: 0,
+    pendingExportEnergyMwh: 0,
     lastSettlementTick: -1,
     ledger: []
   };
@@ -60,6 +64,7 @@ export function settleElectricity(
   let exportedRevenueMilli = 0;
 
   if (Number.isFinite(importedEnergyMwh) && importedEnergyMwh > 0 && importPriceCreditsPerMwh >= 0) {
+    state.pendingImportEnergyMwh += importedEnergyMwh;
     const exactMilli = importedEnergyMwh * importPriceCreditsPerMwh * 1000 + state.importRemainderMilliCredits;
     importedCostMilli = Math.min(state.balanceMilliCredits, Math.floor(exactMilli + 1e-9));
     state.importRemainderMilliCredits = Math.max(0, exactMilli - importedCostMilli);
@@ -71,7 +76,7 @@ export function settleElectricity(
         tick,
         category: "electricity-import",
         amountMilliCredits: -importedCostMilli,
-        energyMwh: importedEnergyMwh,
+        energyMwh: state.pendingImportEnergyMwh,
         unitPriceCreditsPerMwh: importPriceCreditsPerMwh,
         counterparty: "external-grid",
         description: `Imported ${importedEnergyMwh.toFixed(6)} MWh from the utility grid`
@@ -80,6 +85,7 @@ export function settleElectricity(
   }
 
   if (Number.isFinite(exportedEnergyMwh) && exportedEnergyMwh > 0 && exportPriceCreditsPerMwh >= 0) {
+    state.pendingExportEnergyMwh += exportedEnergyMwh;
     const exactMilli = exportedEnergyMwh * exportPriceCreditsPerMwh * 1000 + state.exportRemainderMilliCredits;
     exportedRevenueMilli = Math.floor(exactMilli + 1e-9);
     state.exportRemainderMilliCredits = Math.max(0, exactMilli - exportedRevenueMilli);
@@ -91,7 +97,7 @@ export function settleElectricity(
         tick,
         category: "electricity-export",
         amountMilliCredits: exportedRevenueMilli,
-        energyMwh: exportedEnergyMwh,
+        energyMwh: state.pendingExportEnergyMwh,
         unitPriceCreditsPerMwh: exportPriceCreditsPerMwh,
         counterparty: "external-grid",
         description: `Exported ${exportedEnergyMwh.toFixed(6)} MWh to the utility grid`

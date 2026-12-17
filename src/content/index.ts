@@ -17,22 +17,22 @@ export const recipes = [...starterRecipes, ...extendedRecipes];
 const resourceById = new Map(resources.map((resource) => [resource.id, resource]));
 const allMachines = [...starterMachines, ...extendedMachines];
 const withRecipePorts = (machine: MachineDefinition): MachineDefinition => {
-  if (machine.ports.length > 0) return machine;
   const related = recipes.filter((recipe) => recipe.machineId === machine.id);
-  const ports = related.flatMap((recipe) => [
+  const existingKeys = new Set(machine.ports.flatMap((port) => port.accepts.map((resourceId) => `${port.direction}:${resourceId}`)));
+  const derived = related.flatMap((recipe) => [
     ...recipe.inputs.map((amount) => ({ direction: "input" as const, resourceId: amount.resourceId, amount: amount.amount, duration: recipe.durationSeconds })),
     ...recipe.outputs.map((amount) => ({ direction: "output" as const, resourceId: amount.resourceId, amount: amount.amount, duration: recipe.durationSeconds }))
-  ]);
-  const uniquePorts = new Map(ports.map((port) => [`${port.direction}:${port.resourceId}`, port]));
+  ]).filter((port) => !existingKeys.has(`${port.direction}:${port.resourceId}`));
+  const uniquePorts = new Map(derived.map((port) => [`${port.direction}:${port.resourceId}`, port]));
   return {
     ...machine,
-    ports: [...uniquePorts.values()].map((port) => ({
+    ports: [...machine.ports, ...[...uniquePorts.values()].map((port) => ({
       id: `${port.direction}-${port.resourceId}`,
       direction: port.direction,
       accepts: [port.resourceId],
       form: resourceById.get(port.resourceId)?.form ?? "any",
       ratePerSecond: port.amount / port.duration
-    }))
+    }))]
   };
 };
 export const machines = allMachines.map((machine) => {

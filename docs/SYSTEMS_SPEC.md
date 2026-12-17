@@ -95,3 +95,30 @@ Integration tests:
 - Save/reload without duplicated production or transactions.
 
 A feature is complete only when state transitions, economics, persistence, and failure cases are tested—not merely when its UI appears.
+
+## 10. Power Office, live HUD, and factory expansion
+
+### Power House management office
+Treat the Power House as the factory-wide power control and accounting interface. It reads the shared electrical network and exposes generation, demand, grid capacity, battery state, imports, exports, losses, and unserved demand. It owns player-facing controls for grid import/export policies, generator priorities, battery reserve/target, and load priorities.
+
+Grid trading must be settled through the economy ledger:
+- Import transaction: purchased energy × applicable import tariff, constrained by grid capacity and available credit/approved credit.
+- Export transaction: delivered energy × applicable export tariff, constrained by export capacity and the configured reserve policy.
+- Record tick/time, energy quantity, unit tariff, total, and grid counterparty.
+- Prevent export of energy that is required to meet current demand or protected battery reserve.
+- Automatic import/export policies must be deterministic, configurable, and explainable. Avoid oscillation around a deficit/surplus threshold by using configurable hysteresis or minimum transaction intervals.
+
+### Persistent factory status HUD
+Expose a compact read model for the always-visible Factory Workspace status strip. At minimum it contains current credit balance and current power consumption in MW; also expose generation, net grid flow, and battery state for responsive layouts. Derive values from authoritative economy and simulation state rather than maintaining duplicate mutable counters. Updates should be efficient and must not trigger full-canvas rerenders. The HUD is informational and opens detailed management screens on interaction; it is not the inspector.
+
+### Factory plot expansion
+Represent factory land/buildable capacity as versioned save data, separate from machine graph state. Define expansion tiers with stable IDs, dimensions or capacity units, costs, player-level/permit prerequisites, and optional regional restrictions.
+
+Validation requirements:
+- Purchase is atomic: check prerequisites and balance, deduct credits once, then increase plot capacity.
+- Failed purchases change neither balance nor capacity.
+- Expansion preserves every existing node ID, edge, coordinate, setting, and inventory.
+- Existing layouts remain valid after an expansion; no automatic deletion or repositioning.
+- UI availability is derived from progression and current tier, not trusted as the authority.
+- Ledger each expansion purchase with tier, cost, and resulting capacity.
+

@@ -214,3 +214,41 @@ Pollution and waste treatment; equipment wear; product quality; depleting deposi
 10. Simulation is independent of rendering frame rate.
 11. Unlocks are enforced by game logic, not UI alone.
 12. Saves are versioned and recoverable.
+
+## 13. Factory Power Office and always-visible status display
+
+The **Power House is the factory's central power management office**, not merely a room for placing generators. It is the authoritative place to monitor and control the factory-wide electricity network.
+
+The Power House must provide:
+- Generation, consumption, available capacity, battery charge/discharge, grid import/export, and unserved demand.
+- Manual and automatic grid imports when the factory has a power deficit.
+- Manual and automatic exports when generation exceeds demand and configured battery/reserve targets are satisfied.
+- Import tariff, export tariff, grid import/export capacity, affordability, and transaction history.
+- Generator dispatch priorities, machine load priorities, battery reserve/target settings, and power-saving controls.
+- A clear financial record of every electricity purchase and sale.
+
+**Power safety rule:** factory demand and configured reserve must be protected before electricity is exported. Export is limited by grid capacity and must never silently cause avoidable machine outages. The player can choose whether surplus is stored, exported, or curtailed.
+
+### Persistent factory status display
+
+A compact status strip remains visible while using the Factory Workspace. It is a small operational HUD, not a permanently open inspector or large dashboard. It displays:
+- Current available credit balance.
+- Current factory power consumption (MW).
+- Current power generation (MW).
+- Grid import/export status and battery state when space permits.
+
+The status display updates from live simulation/economy state, uses clear units, and can be tapped to open the relevant detailed screen. On narrow mobile screens it may collapse secondary metrics, but balance and current consumption remain readily accessible. It must not cover the node canvas or obstruct touch interactions.
+
+## 14. Factory plot expansion and space upgrades
+
+The player starts with a small industrial plot and can purchase factory expansions to gain more buildable space. Expansion is a meaningful economic and progression decision, not an unlimited free canvas resize.
+
+- The factory overview shows current plot size, used space, available space, next expansion size, cost, and unlock requirements.
+- Expansions are purchased with credits and may require player level, permits, milestones, or regional access.
+- Each purchase increases the buildable area/capacity while preserving all existing machine positions, connections, and saved layouts.
+- Expansion costs rise across tiers and should be balanced against the value of additional production capacity.
+- A player must be warned before an expansion if any special placement or boundary rules could affect existing layouts. Normal expansion must never delete or move existing machines.
+- Expansion is separate from machine upgrades: plot expansion gives more room; machine upgrades improve individual equipment.
+
+The expansion office or factory management screen is the place to inspect and purchase plot upgrades. Do not force a permanent panel onto the main canvas.
+

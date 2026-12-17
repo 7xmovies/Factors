@@ -74,4 +74,14 @@ describe("market trading", () => {
     expect(getMarketPrice(state, "iron_ore")).toBeLessThanOrEqual(8 * 1.12 + 1e-9);
     expect(getMarketPrice(state, "iron_ore")).toBeGreaterThanOrEqual(8);
   });
+
+  it("prevents instant buy-sell arbitrage through a bid-ask spread", () => {
+    const initial = createEconomyState();
+    const bought = buyResource(initial, "iron_ore", 10, 1);
+    if (!bought.ok) return;
+    const sold = sellResource(bought.state, "iron_ore", 10, 2, 10, "warehouse");
+    expect(sold.ok).toBe(true);
+    if (!sold.ok) return;
+    expect(sold.state.balanceMilliCredits).toBeLessThan(initial.balanceMilliCredits);
+  });
 });

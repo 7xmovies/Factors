@@ -285,18 +285,41 @@ function App() {
             </div>
             <div className="machine-list" aria-label="Available machine catalogue">
               <div className="catalogue-summary"><strong>{machines.filter((machine) => machine.sector !== "power").length} machines</strong><span>Select a production machine to place it on the node canvas. Power equipment is installed in the Power House.</span></div>
-              {machines.filter((machine) => machine.sector !== "power").map((machine) => (
-                <article className="machine-card" key={machine.id}>
-                  <div className="machine-card-top"><strong>{machine.name}</strong><span className="machine-sector">{machine.sector}</span></div>
-                  <p>{machine.description}</p>
-                  <div className="machine-meta">
-                    <span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span>
-                    <span>₡{machine.buildCost.toLocaleString("en-US")}</span>
-                    <span>{machine.powerDemandMw} MW</span>
-                  </div>
-                  <button className="build-machine-button" onClick={() => buildMachine(machine.id)}><span aria-hidden="true">＋</span> Build {machine.name}</button>
-                </article>
-              ))}
+              {([
+                { id: "extraction", label: "Mining & Extraction", icon: "⛏" },
+                { id: "processing", label: "Processing", icon: "⚙" },
+                { id: "metallurgy", label: "Metallurgy", icon: "♨" },
+                { id: "chemicals", label: "Chemicals & Petrochemicals", icon: "⚗" },
+                { id: "electronics", label: "Electronics", icon: "▦" },
+                { id: "manufacturing", label: "Manufacturing", icon: "🏭" }
+              ] as const).map((category) => {
+                const categoryMachines = machines.filter((machine) => machine.sector === category.id);
+                if (!categoryMachines.length) return null;
+                return (
+                  <details className="machine-category" key={category.id} open={category.id === "extraction"}>
+                    <summary className="machine-category-heading">
+                      <span className="machine-category-icon" aria-hidden="true">{category.icon}</span>
+                      <strong>{category.label}</strong>
+                      <span className="machine-category-count">{categoryMachines.length}</span>
+                      <span className="machine-category-chevron" aria-hidden="true">⌄</span>
+                    </summary>
+                    <div className="machine-category-items">
+                      {categoryMachines.map((machine) => (
+                        <article className="machine-card" key={machine.id}>
+                          <div className="machine-card-top"><strong>{machine.name}</strong><span className="machine-sector">{machine.sector}</span></div>
+                          <p>{machine.description}</p>
+                          <div className="machine-meta">
+                            <span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span>
+                            <span>₡{machine.buildCost.toLocaleString("en-US")}</span>
+                            <span>{machine.powerDemandMw} MW</span>
+                          </div>
+                          <button className="build-machine-button" onClick={() => buildMachine(machine.id)}><span aria-hidden="true">＋</span> Build {machine.name}</button>
+                        </article>
+                      ))}
+                    </div>
+                  </details>
+                );
+              })}
             </div>
           </aside>
 

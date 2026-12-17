@@ -10,7 +10,7 @@ import { createPowerRuntimeState, DEFAULT_POWER_SETTINGS } from "./power/types";
 import type { PowerSettings } from "./power/types";
 import { availableImportCredits, createEconomyState, formatCreditBalance, settleElectricity } from "./economy/types";
 import type { EconomyState } from "./economy/types";
-import { buyResource, deliverWarehouseStock, getMarketBuyPrice, getMarketPrice, getMarketSellPrice, getSellableMachineInventory, sellResource } from "./economy/market";
+import { buyResource, configureAutoSell, deliverWarehouseStock, getMarketBuyPrice, getMarketPrice, getMarketSellPrice, getProtectedInventory, getSellableMachineInventory, runAutomaticSales, sellResource, setAutoSellEnabled } from "./economy/market";
 
 type Screen = "factory" | "power" | "market" | "management";
 
@@ -77,10 +77,12 @@ function App() {
       economyRef.current = settlement.state;
       powerRef.current = dispatch.state;
       const nextSimulation = tickSimulation(graph, simulationRef.current, 0.25, { poweredNodeIds: dispatch.poweredNodeIds });
-      simulationRef.current = nextSimulation;
-      setEconomyState(settlement.state);
+      const automaticSales = runAutomaticSales(settlement.state, graph, nextSimulation, tick);
+      simulationRef.current = automaticSales.simulation;
+      economyRef.current = automaticSales.state;
+      setEconomyState(automaticSales.state);
       setPowerRuntimeState(dispatch.state);
-      setSimulation(nextSimulation);
+      setSimulation(automaticSales.simulation);
     }, 250);
     return () => window.clearInterval(timer);
   }, [graph, simulationRunning, powerSettings]);
@@ -175,6 +177,16 @@ function App() {
   const sellableForSource = marketSource === "warehouse"
     ? (economyState.warehouseInventory[marketResourceId] ?? 0)
     : getSellableMachineInventory({ ...graph, nodes: graph.nodes.filter((node) => node.id === marketSource) }, simulation, marketResourceId);
+  const updateAutoSellPolicy = (resourceId: string, patch: { enabled?: boolean; reserveQuantity?: number; minimumPrice?: number }) => {
+    const updated = configureAutoSell(economyRef.current, resourceId, patch);
+    economyRef.current = updated;
+    setEconomyState(updated);
+  };
+  const toggleAutomaticSelling = () => {
+    const updated = setAutoSellEnabled(economyRef.current, !economyRef.current.autoSellEnabled);
+    economyRef.current = updated;
+    setEconomyState(updated);
+  };
   const performMarketBuy = () => {
     const tick = Math.floor(simulation.elapsedSeconds * 4) + economyState.ledger.length + 1;
     const result = buyResource(economyRef.current, marketResourceId, marketAmount, tick);
@@ -486,6 +498,27 @@ function App() {
             <div className="market-catalogue-grid">
               {resources.filter((resource) => resource.canBuy || resource.canSell).map((resource) => <button className={marketResourceId === resource.id ? "market-item selected" : "market-item"} key={resource.id} onClick={() => { setMarketResourceId(resource.id); setMarketNotice(null); }}><span><strong>{resource.name}</strong><small>{resource.category} · {resource.canBuy ? "BUY" : "NO BUY"} / {resource.canSell ? "SELL" : "NO SELL"}</small></span><b>₡{getMarketPrice(economyState, resource.id).toFixed(2)}</b></button>)}
             </div>
+          </section>
+          <section className="market-auto-panel">
+            <div className="market-auto-heading">
+              <div><small className="eyebrow">FACTORY AUTOPILOT</small><h2>Automatic selling</h2><p>Sell surplus stock while keeping your configured reserve and protected production inputs.</p></div>
+              <button className={economyState.autoSellEnabled ? "market-auto-toggle enabled" : "market-auto-toggle"} aria-label={economyState.autoSellEnabled ? "Pause automatic selling" : "Enable automatic selling"} onClick={toggleAutomaticSelling}>{economyState.autoSellEnabled ? "AUTOPILOT ON" : "AUTOPILOT OFF"}</button>
+            </div>
+            <div className="market-auto-list">
+              {resources.filter((resource) => resource.canSell).map((resource) => {
+                const policy = economyState.autoSellPolicies[resource.id] ?? { enabled: false, reserveQuantity: 0, minimumPrice: 0 };
+                const stock = (economyState.warehouseInventory[resource.id] ?? 0) + graph.nodes.reduce((sum, node) => sum + (simulation.inventory[node.id]?.[resource.id] ?? 0), 0);
+                return <div className="market-auto-row" key={resource.id}>
+                  <div className="market-auto-resource">
+                    <label><input type="checkbox" aria-label={`Auto sell ${resource.name}`} checked={policy.enabled} onChange={(event) => updateAutoSellPolicy(resource.id, { enabled: event.target.checked })} /><strong>{resource.name}</strong></label>
+                    <small>{stock.toFixed(2)} units available · quote ₡{getMarketSellPrice(economyState, resource.id).toFixed(2)}</small>
+                  </div>
+                  <label className="market-auto-input"><span>Keep reserve</span><input type="number" min="0" max="1000000" step="0.01" aria-label={`Reserve ${resource.name}`} value={policy.reserveQuantity} onChange={(event) => updateAutoSellPolicy(resource.id, { reserveQuantity: Number(event.target.value) })} /></label>
+                  <label className="market-auto-input"><span>Price floor / unit</span><input type="number" min="0" max="1000000" step="0.01" aria-label={`Minimum price ${resource.name}`} value={policy.minimumPrice} onChange={(event) => updateAutoSellPolicy(resource.id, { minimumPrice: Number(event.target.value) })} /></label>
+                </div>;
+              })}
+            </div>
+            <p className="market-help">Automatic sales run with the factory simulation. Machine recipe inputs remain protected. A zero price floor accepts any market quote.</p>
           </section>
           <section className="market-catalogue">
             <div className="ledger-heading"><h2>Recent market transactions</h2><span>{economyState.ledger.filter((entry) => entry.category === "market-purchase" || entry.category === "market-sale").length} trades</span></div>

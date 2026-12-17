@@ -132,7 +132,7 @@ export function deliverWarehouseStock(
   previous: EconomyState,
   resourceId: string,
   quantity: number,
-  targetNodeId: string
+  _targetNodeId: string
 ): { ok: true; state: EconomyState } | { ok: false; state: EconomyState; error: string } {
   if (!validQuantity(quantity)) return { ok: false, state: previous, error: "Enter a valid delivery quantity." };
   const resource = resources.find((item) => item.id === resourceId);

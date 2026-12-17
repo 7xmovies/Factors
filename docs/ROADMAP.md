@@ -28,8 +28,17 @@ Deliverable: minimal app shell with passing checks; the shell must not be descri
 
 Deliverable: complete first-pass data-driven content registry. Numeric balance remains provisional; systems are definitions only and are not yet simulated.
 
-## Phase 3 — Graph engine
-Implement typed nodes, ports, edges, connection validation, graph operations, and separate Factory/Power House views over shared network data. Deliverable: tested graph engine independent of UI.
+## Phase 3 — Graph engine — IN PROGRESS
+- [x] Define stable graph node, edge, endpoint and error contracts.
+- [x] Implement pure graph operations for placement, connection, movement, pause/resume and deletion.
+- [x] Validate port direction, resource compatibility, duplicate edges and per-port transfer capacity.
+- [x] Add a shared Zustand graph store.
+- [x] Connect the Factory workspace to real node placement and typed port connections.
+- [x] Make Power House and Factory Management read the same graph state.
+- [ ] Add robust touch dragging, connection rerouting and graph viewport controls.
+- [ ] Complete automated typecheck, test and production-build verification.
+
+Deliverable: interactive, validated graph foundation; production simulation remains a later phase.
 
 ## Phase 4 — Production simulation
 Implement deterministic ticks, atomic input reservation, recipe progress, output capacity, transfers, and backpressure. Deliverable: tested starter extraction and processing.

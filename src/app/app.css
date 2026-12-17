@@ -329,7 +329,7 @@
 .floating-left-tools { left:14px; bottom:14px; flex-direction:row; }
 .floating-left-tools button { width:44px; height:44px; }
 .workspace-focus .node-library.library-open { position:fixed; z-index:100; top:50%; left:50%; bottom:auto; width:min(950px,calc(100vw - 36px)); height:min(560px,calc(100dvh - 36px)); transform:translate(-50%,-50%); display:flex; flex-direction:column; padding:0; overflow:hidden; border:1px solid #34435a; border-radius:12px; background:#111a29; box-shadow:0 28px 100px #000d; }
-body:has(.node-library.library-open)::before { content:""; position:fixed; z-index:99; inset:0; background:#050914b8; backdrop-filter:blur(4px); }
+body:has(.node-library.library-open)::before { content:none!important; display:none!important; }
 .machine-modal-heading { display:flex; align-items:center; justify-content:space-between; min-height:62px; padding:12px 20px; border-bottom:1px solid #29374b; }
 .machine-modal-heading>div { display:flex; flex-direction:column; gap:3px; }
 .machine-modal-heading strong { color:#e2ecfb; font:22px 'DM Mono',monospace; }
@@ -762,4 +762,48 @@ button:active { transform:translateY(1px); }
  .workspace-focus .node-library.library-open { top:110px!important; max-height:calc(100dvh - 120px)!important; }
  .workspace-focus .inspector.inspector-open { z-index:105!important; }
  .workspace-focus .connection-hint { bottom:8px!important; width:calc(100vw - 16px)!important; }
+}
+
+
+/* Keep the machine picker as a compact floating panel; never blur or block the canvas. */
+.workspace-focus .node-library.library-open {
+  position:fixed!important;
+  z-index:1000!important;
+  top:76px!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:auto!important;
+  width:min(760px,calc(100vw - 24px))!important;
+  height:auto!important;
+  max-height:calc(100dvh - 90px)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  transform:translateX(-50%)!important;
+  background:#111d2c!important;
+  border:1px solid #344a64!important;
+  border-radius:14px!important;
+  box-shadow:0 18px 48px #0009!important;
+}
+.workspace-focus .node-library.library-open .machine-modal-body {
+  min-height:0!important;
+  overflow:auto!important;
+  max-height:calc(100dvh - 190px)!important;
+}
+.workspace-focus .node-library.library-open .machine-choice-grid {
+  max-height:none!important;
+  overflow:auto!important;
+}
+@media(max-width:760px) {
+  .workspace-focus .node-library.library-open {
+    top:112px!important;
+    left:8px!important;
+    right:8px!important;
+    width:auto!important;
+    max-height:calc(100dvh - 124px)!important;
+    transform:none!important;
+  }
+  .workspace-focus .node-library.library-open .machine-modal-body {
+    max-height:calc(100dvh - 230px)!important;
+  }
 }

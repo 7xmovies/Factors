@@ -60,13 +60,17 @@ Implement solar, wind, fuel generators, batteries, grid imports/exports, substat
 - [x] Add bounded volume-responsive market prices and atomic affordability/capacity checks.
 - [x] Record market purchases and sales in the shared append-only transaction ledger.
 - [x] Keep electricity reporting separate from general market income and expenses.
-- [x] Test purchase/sale accounting, price bounds, protected recipe inputs and warehouse delivery.
-- [ ] Add bulk and per-resource automatic sale rules with configurable reserves and price floors.
+- [x] Add factory-wide automatic-selling master switch, disabled by default.
+- [x] Add per-resource automatic-selling enable, reserve quantity and minimum price settings.
+- [x] Sell warehouse surplus first, then unprotected machine stock, during simulation ticks.
+- [x] Preserve all recipe-protected inputs and configured reserve quantities.
+- [x] Add automatic-sale revenue to the shared treasury and transaction ledger.
+- [x] Test automatic selling, master switch, reserves, price floors and production protection.
 - [ ] Add regional market stock, demand and scheduled price updates.
 - [ ] Add construction, maintenance, research, contracts and expansion transactions.
-- [ ] Add persistent account, warehouse, price and ledger save/load plus financial reports.
+- [ ] Add persistent account, automatic-sale policies, warehouse, price and ledger save/load plus financial reports.
 
-Deliverable: playable starter market with live treasury, central warehouse, machine deliveries, protected sales and transaction history. Full economy gameplay remains in progress.
+Deliverable: playable starter market with manual and automatic trading, protected production stock, live treasury, central warehouse and transaction history. Full economy gameplay remains in progress.
 
 ## Phase 7 — Progression and research
 Implement XP, level milestones, technology trees, missions, reputation, and enforced unlocks. Prevent trivial XP farming. Deliverable: playable chapters 1–3.

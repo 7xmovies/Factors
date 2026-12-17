@@ -79,8 +79,9 @@ export function settleElectricity(
         energyMwh: state.pendingImportEnergyMwh,
         unitPriceCreditsPerMwh: importPriceCreditsPerMwh,
         counterparty: "external-grid",
-        description: `Imported ${importedEnergyMwh.toFixed(6)} MWh from the utility grid`
+        description: `Imported ${state.pendingImportEnergyMwh.toFixed(6)} MWh from the utility grid`
       });
+      state.pendingImportEnergyMwh = 0;
     }
   }
 
@@ -100,8 +101,9 @@ export function settleElectricity(
         energyMwh: state.pendingExportEnergyMwh,
         unitPriceCreditsPerMwh: exportPriceCreditsPerMwh,
         counterparty: "external-grid",
-        description: `Exported ${exportedEnergyMwh.toFixed(6)} MWh to the utility grid`
+        description: `Exported ${state.pendingExportEnergyMwh.toFixed(6)} MWh to the utility grid`
       });
+      state.pendingExportEnergyMwh = 0;
     }
   }
 

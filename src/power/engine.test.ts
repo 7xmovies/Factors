@@ -72,4 +72,20 @@ describe("power dispatch", () => {
     expect(result.state.exportedEnergyMwh).toBeCloseTo(1 / 60);
     expect(result.state.electricityRevenue).toBeCloseTo(1);
   });
+
+  it("limits grid import to the player's remaining electricity budget", () => {
+    const graph = graphWith("iron_extractor");
+    const result = dispatchPower(
+      graph,
+      createSimulationState(),
+      createPowerRuntimeState(),
+      60,
+      { ...DEFAULT_POWER_SETTINGS, gridImportEnabled: true, importLimitMw: 20 },
+      { availableImportCredits: 0.01 }
+    );
+    expect(result.state.gridImportMw).toBeCloseTo(0.005);
+    expect(result.state.importedEnergyMwh).toBeCloseTo(0.01 / 120);
+    expect(result.poweredNodeIds).toEqual([]);
+    expect(result.state.shortageMw).toBeCloseTo(2);
+  });
 });

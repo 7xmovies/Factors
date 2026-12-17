@@ -31,6 +31,17 @@ describe("NODEWORKS graph workspace", () => {
     expect(useGraphStore.getState().graph.edges).toHaveLength(1);
   });
 
+  it("asks which resource to carry when ports share multiple resources", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Crusher" }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Smelter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Output iron_ore, copper_ore, bauxite, quartz from node-1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Input iron_ore, copper_ore from node-2" }));
+    fireEvent.click(screen.getByRole("button", { name: "copper_ore" }));
+    expect(useGraphStore.getState().graph.edges[0]?.resourceId).toBe("copper_ore");
+  });
+
   it("switches to Power House and reads the shared graph", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));

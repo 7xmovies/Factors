@@ -89,7 +89,7 @@ describe("NODEWORKS graph workspace", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
     fireEvent.click(screen.getByRole("button", { name: "Build Smelter" }));
-    fireEvent.click(screen.getByRole("button", { name: /Market/ }));
+    fireEvent.click(screen.getByRole("button", { name: /¤\\s*Market/ }));
     expect(screen.getByRole("heading", { name: "Industrial Market" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("spinbutton", { name: "Market quantity" }), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Buy into warehouse" }));

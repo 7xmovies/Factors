@@ -92,7 +92,7 @@ function App() {
     machine: machines.find((machine) => machine.id === node.machineId)
   })).filter((item) => item.machine);
   const factoryPlacedMachines = placedMachines.filter(({ machine }) => machine?.sector !== "power");
-  const powerEquipment = machines.filter((machine) => machine.sector === "power");
+  const powerEquipment = machines.filter((machine) => ["solar_panel", "solar_farm", "wind_turbine", "battery_bank"].includes(machine.id));
   const factoryNodeIds = new Set(factoryPlacedMachines.map(({ node }) => node.id));
   const factoryEdges = graph.edges.filter((edge) => factoryNodeIds.has(edge.fromNodeId) && factoryNodeIds.has(edge.toNodeId));
 
@@ -418,7 +418,7 @@ function App() {
                 <article className="power-equipment-card" key={machine.id}>
                   <div className="power-equipment-card-heading"><strong>{machine.name}</strong><span>₡{machine.buildCost.toLocaleString("en-US")}</span></div>
                   <p>{machine.description}</p>
-                  <div className="power-equipment-meta"><span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span><span>{machine.id === "solar_panel" ? "2 MW generation" : "20 MWh storage"}</span></div>
+                  <div className="power-equipment-meta"><span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span><span>{machine.id === "solar_panel" ? "2 MW generation" : machine.id === "solar_farm" ? "5 MW generation" : machine.id === "wind_turbine" ? "3 MW generation" : "20 MWh storage"}</span></div>
                   <button className="build-machine-button" onClick={() => buildPowerEquipment(machine.id)}>＋ Install {machine.name}</button>
                 </article>
               ))}

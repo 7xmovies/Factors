@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { machines } from "./content";
+import { useGraphStore } from "./graph/store";
+import type { PortEndpoint } from "./graph/types";
 
 type Screen = "factory" | "power" | "management";
 
@@ -12,49 +14,60 @@ const navigation: { id: Screen; label: string; icon: string }[] = [
 function App() {
   const [screen, setScreen] = useState<Screen>("factory");
   const [libraryOpen, setLibraryOpen] = useState(false);
-
+  const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
+  const graph = useGraphStore((state) => state.graph);
+  const lastError = useGraphStore((state) => state.lastError);
+  const addMachine = useGraphStore((state) => state.addMachine);
+  const connect = useGraphStore((state) => state.connect);
+  const deleteNode = useGraphStore((state) => state.deleteNode);
+  const toggleEnabled = useGraphStore((state) => state.toggleEnabled);
+  const clearError = useGraphStore((state) => state.clearError);
   const currentTitle = navigation.find((item) => item.id === screen)?.label ?? "Factory";
+  const placedMachines = graph.nodes.map((node) => ({
+    node,
+    machine: machines.find((machine) => machine.id === node.machineId)
+  })).filter((item) => item.machine);
+
+  const buildMachine = (machineId: string) => {
+    const index = graph.nodes.length;
+    addMachine(machineId, { x: 32 + (index % 3) * 270, y: 32 + Math.floor(index / 3) * 230 });
+  };
+
+  const handlePortClick = (endpoint: PortEndpoint, direction: "input" | "output") => {
+    if (direction === "output") {
+      setConnectionSource(endpoint);
+      clearError();
+      return;
+    }
+    if (!connectionSource) return;
+    connect(connectionSource, endpoint);
+    setConnectionSource(null);
+  };
+
+  const powerNodes = placedMachines.filter(({ machine }) => machine?.sector === "power");
 
   return (
     <main className="app-shell">
       <header className="topbar">
         <button className="brand" onClick={() => setScreen("factory")} aria-label="Go to factory workspace">
           <span className="brand-mark">N</span>
-          <span className="brand-copy">
-            <strong>NODEWORKS</strong>
-            <small>INDUSTRIAL NETWORK</small>
-          </span>
+          <span className="brand-copy"><strong>NODEWORKS</strong><small>INDUSTRIAL NETWORK</small></span>
         </button>
-
-        <div className="status-strip" aria-label="Factory status preview">
-          <div className="status-item balance">
-            <span className="status-icon">₡</span>
-            <span><small>BALANCE</small><strong>10,000</strong></span>
-          </div>
-          <div className="status-item">
-            <span className="status-icon power-icon">ϟ</span>
-            <span><small>CONSUMPTION</small><strong>0 MW</strong></span>
-          </div>
-          <div className="status-item generation">
-            <span className="status-icon">◉</span>
-            <span><small>GENERATION</small><strong>0 MW</strong></span>
-          </div>
-          <span className="preview-label">PREVIEW</span>
+        <div className="status-strip" aria-label="Factory status">
+          <div className="status-item balance"><span className="status-icon">₡</span><span><small>BALANCE</small><strong>10,000</strong></span></div>
+          <div className="status-item"><span className="status-icon power-icon">ϟ</span><span><small>INSTALLED NODES</small><strong>{graph.nodes.length}</strong></span></div>
+          <div className="status-item generation"><span className="status-icon">⌁</span><span><small>CONNECTIONS</small><strong>{graph.edges.length}</strong></span></div>
+          <span className="preview-label">GRAPH MODE</span>
         </div>
-
         <button className="mobile-menu" onClick={() => setLibraryOpen((open) => !open)} aria-label="Toggle machine library">☰</button>
       </header>
 
       <nav className="workspace-nav" aria-label="Main workspaces">
         {navigation.map((item) => (
-          <button
-            key={item.id}
-            className={`nav-item ${screen === item.id ? "active" : ""}`}
+          <button key={item.id} className={`nav-item ${screen === item.id ? "active" : ""}`}
             onClick={() => { setScreen(item.id); setLibraryOpen(false); }}
-            aria-current={screen === item.id ? "page" : undefined}
-          >
-            <span className="nav-icon">{item.icon}</span>
-            {item.label}
+            aria-current={screen === item.id ? "page" : undefined}>
+            <span className="nav-icon">{item.icon}</span>{item.label}
           </button>
         ))}
         <div className="nav-spacer" />
@@ -63,79 +76,102 @@ function App() {
 
       {screen === "factory" ? (
         <section className="workspace">
-          <div className={`machine-library ${libraryOpen ? "open" : ""}`}>
+          <aside className={`machine-library ${libraryOpen ? "open" : ""}`}>
             <div className="panel-heading">
               <div><small className="eyebrow">BUILD</small><h2>Machine library</h2></div>
               <button className="icon-button" onClick={() => setLibraryOpen(false)} aria-label="Close machine library">×</button>
             </div>
             <div className="machine-list" aria-label="Available machine catalogue">
-              <div className="catalogue-summary">
-                <strong>{machines.length} machines</strong>
-                <span>Starter catalogue · placement arrives in Phase 03</span>
-              </div>
+              <div className="catalogue-summary"><strong>{machines.length} machines</strong><span>Select a machine to place it on the node canvas.</span></div>
               {machines.map((machine) => (
                 <article className="machine-card" key={machine.id}>
-                  <div className="machine-card-top">
-                    <strong>{machine.name}</strong>
-                    <span className="machine-sector">{machine.sector}</span>
-                  </div>
+                  <div className="machine-card-top"><strong>{machine.name}</strong><span className="machine-sector">{machine.sector}</span></div>
                   <p>{machine.description}</p>
                   <div className="machine-meta">
                     <span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span>
                     <span>₡{machine.buildCost.toLocaleString("en-US")}</span>
                     <span>{machine.powerDemandMw} MW</span>
                   </div>
+                  <button className="build-machine-button" onClick={() => buildMachine(machine.id)}>＋ Build {machine.name}</button>
                 </article>
               ))}
             </div>
-          </div>
+          </aside>
 
           <div className="canvas-area">
             <div className="canvas-toolbar">
-              <div className="canvas-title"><span className="live-dot" />{currentTitle}<span className="subtle-separator">/</span><span className="muted">Starter plot</span></div>
-              <button className="primary-button" onClick={() => setLibraryOpen((open) => !open)}>
-                <span>＋</span> Machine library
-              </button>
+              <div className="canvas-title"><span className="live-dot" />{currentTitle}<span className="subtle-separator">/</span><span className="muted">Node workspace</span></div>
+              <button className="primary-button" onClick={() => setLibraryOpen((open) => !open)}><span>＋</span> Machine library</button>
             </div>
-            <div className="factory-canvas" aria-label="Empty factory node canvas">
-              <div className="canvas-empty">
-                <div className="empty-grid-icon"><span>＋</span></div>
-                <h1>Your factory starts here.</h1>
-                <p>This is your production canvas. Machines, connections and automation will live here.</p>
-                <button className="primary-button large" onClick={() => setLibraryOpen(true)}>Open machine library <span>→</span></button>
-                <small>WORKSPACE FOUNDATION · SIMULATION NOT CONNECTED</small>
-              </div>
-              <div className="canvas-coordinates">PLOT A-01 <span>·</span> NODE CANVAS</div>
+            {lastError && <div className="graph-alert" role="alert"><span>{lastError.message}</span><button onClick={clearError} aria-label="Dismiss graph error">×</button></div>}
+            {connectionSource && <div className="connection-hint" role="status">Select a compatible input port to connect from {connectionSource.nodeId}. <button onClick={() => setConnectionSource(null)}>Cancel</button></div>}
+            <div className="factory-canvas graph-canvas" aria-label="Factory node canvas">
+              <svg className="graph-edges" aria-hidden="true">
+                {graph.edges.map((edge) => {
+                  const from = graph.nodes.find((node) => node.id === edge.fromNodeId);
+                  const to = graph.nodes.find((node) => node.id === edge.toNodeId);
+                  if (!from || !to) return null;
+                  return <g key={edge.id}><path d={`M ${from.x + 112} ${from.y + 112} C ${from.x + 180} ${from.y + 112}, ${to.x + 44} ${to.y + 112}, ${to.x + 112} ${to.y + 112}`} /><text x={(from.x + to.x) / 2 + 112} y={(from.y + to.y) / 2 + 102}>{edge.resourceId}</text></g>;
+                })}
+              </svg>
+              {placedMachines.map(({ node, machine }) => machine && (
+                <article className={`graph-node ${node.enabled ? "" : "paused"}`} key={node.id} style={{ left: node.x, top: node.y }}>
+                  <div className="graph-node-heading"><span className="node-status" /><div><strong>{machine.name}</strong><small>{node.id} · {machine.sector}</small></div></div>
+                  <div className="node-ports">
+                    {machine.ports.map((port) => (
+                      <button key={port.id} className={`node-port ${port.direction}`}
+                        aria-label={`${port.direction === "output" ? "Output" : "Input"} ${port.accepts.join(", ")} from ${node.id}`}
+                        onClick={() => handlePortClick({ nodeId: node.id, portId: port.id }, port.direction)}
+                        title={`${port.direction}: ${port.accepts.join(", ")} · ${port.ratePerSecond}/s`}>
+                        <span>{port.direction === "output" ? "OUT" : "IN"}</span>{port.accepts.join(" / ")}
+                      </button>
+                    ))}
+                    {machine.ports.length === 0 && <small className="no-ports">Infrastructure port configuration arrives with the power/logistics systems.</small>}
+                  </div>
+                  <div className="graph-node-footer">
+                    <span>{machine.powerDemandMw} MW · ₡{machine.buildCost.toLocaleString("en-US")}</span>
+                    <div><button onClick={() => toggleEnabled(node.id)}>{node.enabled ? "Pause" : "Resume"}</button><button className="danger-action" onClick={() => deleteNode(node.id)}>Delete</button></div>
+                  </div>
+                </article>
+              ))}
+              {graph.nodes.length === 0 && (
+                <div className="canvas-empty">
+                  <div className="empty-grid-icon"><span>＋</span></div>
+                  <h1>Build your first production node.</h1>
+                  <p>Place machines, connect compatible resource ports and start designing your industrial network.</p>
+                  <button className="primary-button large" onClick={() => setLibraryOpen(true)}>Open machine library <span>→</span></button>
+                  <small>GRAPH ENGINE · PRODUCTION SIMULATION NOT CONNECTED</small>
+                </div>
+              )}
+              <div className="canvas-coordinates">PLOT A-01 <span>·</span> {graph.nodes.length} NODES <span>·</span> {graph.edges.length} EDGES</div>
             </div>
           </div>
         </section>
       ) : screen === "power" ? (
         <section className="management-screen">
-          <div className="screen-heading"><div><small className="eyebrow">FACTORY INFRASTRUCTURE</small><h1>Power House</h1><p>Central control for generation, storage and grid electricity.</p></div><span className="phase-pill">POWER SYSTEM · PLANNED</span></div>
+          <div className="screen-heading"><div><small className="eyebrow">FACTORY INFRASTRUCTURE</small><h1>Power House</h1><p>Power House reads the same factory graph and will host generation, storage and grid controls.</p></div><span className="phase-pill">SHARED GRAPH</span></div>
           <div className="metric-grid">
-            <Metric label="Generation" value="0 MW" detail="No generators connected" />
-            <Metric label="Consumption" value="0 MW" detail="No active loads" />
-            <Metric label="Battery storage" value="0 MWh" detail="No batteries installed" />
-            <Metric label="Grid exchange" value="Offline" detail="Import and export not active" />
+            <Metric label="Power machines" value={String(powerNodes.length)} detail="Placed on the shared graph" />
+            <Metric label="Factory nodes" value={String(graph.nodes.length)} detail="Across all workspaces" />
+            <Metric label="Network edges" value={String(graph.edges.length)} detail="Shared graph connections" />
+            <Metric label="Power dispatch" value="Not active" detail="Simulation arrives in Phase 5" />
           </div>
-          <div className="feature-panel"><span className="feature-icon">ϟ</span><div><h2>Factory-wide power control</h2><p>Place generation and storage equipment, connect electrical networks, then manage imports, exports, reserves and dispatch priorities here.</p></div></div>
-          <p className="screen-footnote">This screen is a structural placeholder. Power simulation and grid trading will be implemented in the power infrastructure milestone.</p>
+          <div className="feature-panel"><span className="feature-icon">ϟ</span><div><h2>One network, dedicated power workspace</h2><p>Power infrastructure will use the same node and connection data as the Factory workspace, with dedicated power controls and electrical network rules.</p></div></div>
+          <div className="shared-node-list"><h2>Installed power infrastructure</h2>{powerNodes.length ? powerNodes.map(({ node, machine }) => <div key={node.id}>{machine?.name}<span>{node.id}</span></div>) : <p>No power machines placed yet. Build a Solar Array or another power machine from the Factory machine library.</p>}</div>
         </section>
       ) : (
         <section className="management-screen">
-          <div className="screen-heading"><div><small className="eyebrow">SITE HEADQUARTERS</small><h1>Factory Management</h1><p>Review your industrial site, available space and operating performance.</p></div><span className="phase-pill">MANAGEMENT · PLANNED</span></div>
+          <div className="screen-heading"><div><small className="eyebrow">SITE HEADQUARTERS</small><h1>Factory Management</h1><p>Review your industrial site, network footprint and operating performance.</p></div><span className="phase-pill">SHARED GRAPH</span></div>
           <div className="metric-grid">
             <Metric label="Factory plot" value="Starter" detail="Starting industrial property" />
-            <Metric label="Buildable space" value="—" detail="Capacity system not connected" />
-            <Metric label="Available space" value="—" detail="No placement data yet" />
+            <Metric label="Installed machines" value={String(graph.nodes.length)} detail="Machine nodes on this site" />
+            <Metric label="Connections" value={String(graph.edges.length)} detail="Typed resource links" />
             <Metric label="Factory level" value="01" detail="First Light" />
           </div>
-          <div className="feature-panel"><span className="feature-icon">⌂</span><div><h2>Expand your industrial site</h2><p>Future plot upgrades will increase buildable space while preserving every existing machine and connection.</p></div></div>
-          <p className="screen-footnote">Expansion tiers, pricing, progression checks and purchase transactions will be implemented with the factory management and economy systems.</p>
+          <div className="feature-panel"><span className="feature-icon">⌂</span><div><h2>Factory network overview</h2><p>Factory Management, Factory Workspace and Power House now read from one shared graph. Plot expansion and financial transactions will be added in later milestones.</p></div></div>
         </section>
       )}
-
-      <footer className="bottom-bar"><span>NODEWORKS <b>0.1.0 FOUNDATION</b></span><span>DESIGN BUILD <i>●</i></span></footer>
+      <footer className="bottom-bar"><span>NODEWORKS <b>0.1.0 GRAPH ENGINE</b></span><span>DESIGN BUILD <i>●</i></span></footer>
     </main>
   );
 }

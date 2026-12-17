@@ -1,30 +1,49 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import App from "./App";
+import { useGraphStore } from "./graph/store";
 
-describe("NODEWORKS foundation shell", () => {
-  it("starts on the factory canvas", () => {
+afterEach(() => useGraphStore.getState().reset());
+
+describe("NODEWORKS graph workspace", () => {
+  it("starts on an empty factory canvas", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Your factory starts here." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Build your first production node." })).toBeInTheDocument();
   });
 
-  it("opens the machine library from the canvas", () => {
+  it("opens the machine library and places a machine node", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Machine library/ }));
     expect(screen.getByLabelText("Available machine catalogue")).toBeInTheDocument();
-    expect(screen.getByText("Iron Ore Extractor")).toBeInTheDocument();
     expect(screen.getByText("77 machines")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
+    expect(screen.getByText("node-1 · extraction")).toBeInTheDocument();
+    expect(useGraphStore.getState().graph.nodes).toHaveLength(1);
   });
 
-  it("switches to the Power House view", () => {
+  it("connects an extractor output to a compatible smelter input", () => {
     render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Smelter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Output iron_ore from node-1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Input iron_ore, copper_ore from node-2" }));
+    expect(useGraphStore.getState().graph.edges).toHaveLength(1);
+  });
+
+  it("switches to Power House and reads the shared graph", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Solar Array" }));
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
     expect(screen.getByRole("heading", { name: "Power House" })).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
   });
 
-  it("switches to Factory Management", () => {
+  it("switches to Factory Management and reads shared graph totals", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Management/ }));
     expect(screen.getByRole("heading", { name: "Factory Management" })).toBeInTheDocument();
+    expect(screen.getByText("0", { selector: "strong" })).toBeInTheDocument();
   });
 });

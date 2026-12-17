@@ -1,4 +1,4 @@
-export type LedgerCategory = "electricity-import" | "electricity-export";
+export type LedgerCategory = "electricity-import" | "electricity-export" | "market-purchase" | "market-sale";
 
 export interface LedgerEntry {
   id: string;
@@ -9,6 +9,8 @@ export interface LedgerEntry {
   unitPriceCreditsPerMwh: number;
   counterparty: "external-grid";
   description: string;
+  resourceId?: string;
+  quantity?: number;
 }
 
 export interface EconomyState {
@@ -19,6 +21,8 @@ export interface EconomyState {
   exportRemainderMilliCredits: number;
   pendingImportEnergyMwh: number;
   pendingExportEnergyMwh: number;
+  warehouseInventory: Record<string, number>;
+  marketPriceIndex: Record<string, number>;
   lastSettlementTick: number;
   ledger: LedgerEntry[];
 }
@@ -38,6 +42,8 @@ export function createEconomyState(startingBalanceCredits = 10000): EconomyState
     exportRemainderMilliCredits: 0,
     pendingImportEnergyMwh: 0,
     pendingExportEnergyMwh: 0,
+    warehouseInventory: {},
+    marketPriceIndex: {},
     lastSettlementTick: -1,
     ledger: []
   };

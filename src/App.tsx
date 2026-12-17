@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { PointerEvent, WheelEvent } from "react";
-import { machines } from "./content";
+import { machines, recipes } from "./content";
 import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
 
@@ -15,6 +15,7 @@ const navigation: { id: Screen; label: string; icon: string }[] = [
 function App() {
   const [screen, setScreen] = useState<Screen>("factory");
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
   const [pendingConnection, setPendingConnection] = useState<{ source: PortEndpoint; target: PortEndpoint; resources: string[] } | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -88,6 +89,10 @@ function App() {
   };
 
   const powerNodes = placedMachines.filter(({ machine }) => machine?.sector === "power");
+  const selectedNode = graph.nodes.find((node) => node.id === selectedNodeId) ?? null;
+  const selectedMachine = selectedNode ? machines.find((machine) => machine.id === selectedNode.machineId) ?? null : null;
+  const selectedRecipes = selectedMachine ? recipes.filter((recipe) => selectedMachine.recipeIds.includes(recipe.id)) : [];
+  const selectedConnections = selectedNode ? graph.edges.filter((edge) => edge.fromNodeId === selectedNode.id || edge.toNodeId === selectedNode.id) : [];
   const handleCanvasPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest(".graph-node")) return;
     panRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, panX: pan.x, panY: pan.y };
@@ -191,7 +196,7 @@ function App() {
                 })}
               </svg>
               {placedMachines.map(({ node, machine }) => machine && (
-                <article className={`graph-node ${node.enabled ? "" : "paused"}`} key={node.id} style={{ left: node.x, top: node.y }}>
+                <article className={`graph-node ${node.enabled ? "" : "paused"} ${selectedNodeId === node.id ? "selected" : ""}`} key={node.id} style={{ left: node.x, top: node.y }}>
                   <div className="graph-node-heading" onPointerDown={(event) => handleNodePointerDown(event, node)} onPointerMove={handleNodePointerMove} onPointerUp={handleNodePointerUp} onPointerCancel={handleNodePointerUp}><span className="node-status" /><div><strong>{machine.name}</strong><small>{node.id} · {machine.sector}</small></div></div>
                   <div className="node-ports">
                     {machine.ports.map((port) => (
@@ -206,7 +211,7 @@ function App() {
                   </div>
                   <div className="graph-node-footer">
                     <span>{machine.powerDemandMw} MW · ₡{machine.buildCost.toLocaleString("en-US")}</span>
-                    <div><button onClick={() => toggleEnabled(node.id)}>{node.enabled ? "Pause" : "Resume"}</button><button className="danger-action" onClick={() => deleteNode(node.id)}>Delete</button></div>
+                    <div><button onClick={() => setSelectedNodeId(node.id)}>Inspect</button><button onClick={() => toggleEnabled(node.id)}>{node.enabled ? "Pause" : "Resume"}</button><button className="danger-action" onClick={() => { deleteNode(node.id); if (selectedNodeId === node.id) setSelectedNodeId(null); }}>Delete</button></div>
                   </div>
                 </article>
               ))}
@@ -223,6 +228,40 @@ function App() {
               </div>
             </div>
           </div>
+          {selectedNode && selectedMachine && (
+            <aside className="machine-inspector" aria-label="Machine inspector">
+              <div className="inspector-heading">
+                <div><small className="eyebrow">NODE INSPECTOR</small><h2>{selectedMachine.name}</h2><span>{selectedNode.id} · {selectedMachine.sector}</span></div>
+                <button className="icon-button" onClick={() => setSelectedNodeId(null)} aria-label="Close machine inspector">×</button>
+              </div>
+              <div className="inspector-status"><span className={selectedNode.enabled ? "status-enabled" : "status-paused"} />{selectedNode.enabled ? "Operating state: enabled" : "Operating state: paused"}</div>
+              <div className="inspector-metrics">
+                <div><small>POWER DEMAND</small><strong>{selectedMachine.powerDemandMw} MW</strong></div>
+                <div><small>MAINTENANCE</small><strong>₡{selectedMachine.maintenancePerMinute.toLocaleString("en-US")}/min</strong></div>
+                <div><small>BUILD COST</small><strong>₡{selectedMachine.buildCost.toLocaleString("en-US")}</strong></div>
+                <div><small>UNLOCK LEVEL</small><strong>{selectedMachine.unlockLevel}</strong></div>
+              </div>
+              <section className="inspector-section">
+                <h3>Resource ports <span>{selectedMachine.ports.length}</span></h3>
+                {selectedMachine.ports.length ? selectedMachine.ports.map((port) => {
+                  const connected = selectedConnections.some((edge) => (edge.fromNodeId === selectedNode.id && edge.fromPortId === port.id) || (edge.toNodeId === selectedNode.id && edge.toPortId === port.id));
+                  return <div className="inspector-port" key={port.id}><span className={port.direction}>{port.direction === "input" ? "IN" : "OUT"}</span><div><strong>{port.accepts.join(", ")}</strong><small>{port.ratePerSecond.toFixed(2)} units/s · {connected ? "Connected" : "Not connected"}</small></div></div>;
+                }) : <p className="inspector-empty">This infrastructure node has no resource ports defined yet.</p>}
+              </section>
+              <section className="inspector-section">
+                <h3>Production recipes <span>{selectedRecipes.length}</span></h3>
+                {selectedRecipes.length ? selectedRecipes.map((recipe) => <div className="inspector-recipe" key={recipe.id}><strong>{recipe.name}</strong><small>{recipe.durationSeconds}s cycle · {recipe.powerDemandMw} MW</small><p>Inputs: {recipe.inputs.map((item) => item.resourceId).join(", ") || "None"}</p><p>Outputs: {recipe.outputs.map((item) => item.resourceId).join(", ") || "None"}</p></div>) : <p className="inspector-empty">No production recipe assigned to this machine.</p>}
+              </section>
+              <section className="inspector-section">
+                <h3>Connections <span>{selectedConnections.length}</span></h3>
+                {selectedConnections.length ? selectedConnections.map((edge) => <div className="inspector-connection" key={edge.id}><strong>{edge.resourceId}</strong><small>{edge.fromNodeId} → {edge.toNodeId}</small><small>Capacity {edge.maxRatePerSecond.toFixed(2)} units/s</small></div>) : <p className="inspector-empty">No active resource connections.</p>}
+              </section>
+              <div className="inspector-actions">
+                <button onClick={() => toggleEnabled(selectedNode.id)}>{selectedNode.enabled ? "Pause machine" : "Resume machine"}</button>
+                <button className="danger-action" onClick={() => { deleteNode(selectedNode.id); setSelectedNodeId(null); }}>Remove machine</button>
+              </div>
+            </aside>
+          )}
         </section>
       ) : screen === "power" ? (
         <section className="management-screen">

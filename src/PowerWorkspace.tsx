@@ -63,7 +63,7 @@ export default function PowerWorkspace({ nodes, equipment, onInstall, onToggle, 
             <article className={`power-network-node virtual-node ${virtual.kind}`} key={virtual.id} data-node-id={virtual.id}>
               <div className="power-network-node-top"><span className="power-node-icon">{virtual.icon}</span><span className="power-node-kind">{virtual.kind === "bus" ? "DISTRIBUTION" : virtual.kind === "factory" ? "CONSUMER" : "UTILITY"}</span></div>
               <strong>{virtual.title}</strong><small>{virtual.subtitle}</small>
-              {(virtual.id === "power-bus" || virtual.id === "grid-export") && <button className={`power-port input-port ${source ? "connect-ready" : ""}`} aria-label={`Connect input on ${virtual.title}`} onClick={() => connectTarget(virtual.id)}>＋ INPUT</button>}
+              {(virtual.id === "power-bus" || virtual.id === "factory-grid" || virtual.id === "grid-export") && <button className={`power-port input-port ${source ? "connect-ready" : ""}`} aria-label={`Connect input on ${virtual.title}`} onClick={() => connectTarget(virtual.id)}>＋ INPUT</button>}
               {(virtual.id === "power-bus" || virtual.id === "grid-import") && <button className="power-port output-port" aria-label={`Connect output from ${virtual.title}`} onClick={() => setSource(virtual.id)}>OUTPUT →</button>}
               <span className="power-node-connections">{nodeConnectionCount(virtual.id)} connections</span>
             </article>

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "./App";
+import { machines } from "./content";
 import { useGraphStore } from "./graph/store";
 
 afterEach(() => useGraphStore.getState().reset());
@@ -15,7 +16,7 @@ describe("NODEWORKS graph workspace", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
     expect(screen.getByLabelText("Available machine catalogue")).toBeInTheDocument();
-    expect(screen.getByText("77 machines")).toBeInTheDocument();
+    expect(screen.getByText(`${machines.filter((machine) => machine.sector !== "power").length} machines`)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
     expect(screen.getByText("node-1 · extraction")).toBeInTheDocument();
     expect(useGraphStore.getState().graph.nodes).toHaveLength(1);

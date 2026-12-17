@@ -43,7 +43,7 @@ describe("electricity economy settlement", () => {
     }
     expect(state.balanceMilliCredits).toBe(9_999_967);
     expect(state.importRemainderMilliCredits).toBeCloseTo(0.3333333, 5);
-    expect(state.ledger[0]?.energyMwh).toBeCloseTo((4 * 0.25) / 3600, 8);
+    expect(state.ledger.reduce((total, entry) => total + entry.energyMwh, 0)).toBeCloseTo((4 * 0.25) / 3600, 8);
     expect(state.pendingImportEnergyMwh).toBe(0);
   });
 

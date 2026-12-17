@@ -47,7 +47,7 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
     expect(screen.getByRole("heading", { name: "Power House" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Install Solar Array/ }));
-    expect(screen.getByText("Solar Array")).toBeInTheDocument();
+    expect(screen.getAllByText("Solar Array").length).toBeGreaterThan(0);
     expect(screen.getByText("node-1 · Enabled")).toBeInTheDocument();
     expect(screen.getByText("External grid")).toBeInTheDocument();
     expect(screen.getByText("Electricity account")).toBeInTheDocument();

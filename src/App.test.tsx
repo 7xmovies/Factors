@@ -10,7 +10,7 @@ describe("NODEWORKS foundation shell", () => {
 
   it("opens the machine library from the canvas", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /machine library/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
     expect(screen.getByText("Machine catalogue")).toBeInTheDocument();
   });
 

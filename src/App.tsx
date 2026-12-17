@@ -170,7 +170,6 @@ function App() {
   const marketUnitPrice = getMarketPrice(economyState, marketResourceId);
   const marketPreviewMilli = Math.round(marketUnitPrice * (Number.isFinite(marketAmount) ? marketAmount : 0) * 1000);
   const machineStock = graph.nodes.filter((node) => (simulation.inventory[node.id]?.[marketResourceId] ?? 0) > 0);
-  const protectedStock = getSellableMachineInventory(graph, simulation, marketResourceId);
   const sellableForSource = marketSource === "warehouse"
     ? (economyState.warehouseInventory[marketResourceId] ?? 0)
     : getSellableMachineInventory({ ...graph, nodes: graph.nodes.filter((node) => node.id === marketSource) }, simulation, marketResourceId);
@@ -405,8 +404,8 @@ function App() {
           <div className="economy-overview-panel">
             <div className="economy-account-heading"><div><small className="eyebrow">FACTORY TREASURY</small><h2>Electricity account</h2></div><strong>₡{formatCreditBalance(economyState.balanceMilliCredits)}</strong></div>
             <div className="economy-account-metrics">
-              <div><small>LIFETIME ELECTRICITY COST</small><strong>₡{formatCreditBalance(economyState.lifetimeExpenseMilliCredits)}</strong></div>
-              <div><small>LIFETIME EXPORT INCOME</small><strong>₡{formatCreditBalance(economyState.lifetimeIncomeMilliCredits)}</strong></div>
+              <div><small>LIFETIME ELECTRICITY COST</small><strong>₡{formatCreditBalance(economyState.lifetimeElectricityExpenseMilliCredits)}</strong></div>
+              <div><small>LIFETIME EXPORT INCOME</small><strong>₡{formatCreditBalance(economyState.lifetimeElectricityIncomeMilliCredits)}</strong></div>
               <div><small>AVAILABLE FOR IMPORT</small><strong>₡{formatCreditBalance(Math.round(availableImportCredits(economyState) * 1000))}</strong></div>
             </div>
             <div className="electricity-ledger">
@@ -496,7 +495,7 @@ function App() {
             <Metric label="Cash balance" value={`₡${formatCreditBalance(economyState.balanceMilliCredits)}`} detail="Available factory credits" />
             <Metric label="Installed machines" value={String(graph.nodes.length)} detail="Machine nodes on this site" />
             <Metric label="Connections" value={String(graph.edges.length)} detail="Typed resource links" />
-            <Metric label="Electricity net" value={`₡${formatCreditBalance(economyState.lifetimeIncomeMilliCredits - economyState.lifetimeExpenseMilliCredits)}`} detail="Export income minus import costs" />
+            <Metric label="Lifetime net cash flow" value={`₡${formatCreditBalance(economyState.lifetimeIncomeMilliCredits - economyState.lifetimeExpenseMilliCredits)}`} detail="All settled income minus expenses" />
           </div>
           <div className="feature-panel"><span className="feature-icon">⌂</span><div><h2>Factory network overview</h2><p>Factory Management, Factory Workspace and Power House share one factory state. Electricity imports and exports settle directly against the factory treasury and appear in the transaction ledger.</p></div></div>
         </section>

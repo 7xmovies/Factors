@@ -17,6 +17,8 @@ export interface EconomyState {
   balanceMilliCredits: number;
   lifetimeIncomeMilliCredits: number;
   lifetimeExpenseMilliCredits: number;
+  lifetimeElectricityIncomeMilliCredits: number;
+  lifetimeElectricityExpenseMilliCredits: number;
   importRemainderMilliCredits: number;
   exportRemainderMilliCredits: number;
   pendingImportEnergyMwh: number;
@@ -38,6 +40,8 @@ export function createEconomyState(startingBalanceCredits = 10000): EconomyState
     balanceMilliCredits: Math.max(0, Math.round(startingBalanceCredits * 1000)),
     lifetimeIncomeMilliCredits: 0,
     lifetimeExpenseMilliCredits: 0,
+    lifetimeElectricityIncomeMilliCredits: 0,
+    lifetimeElectricityExpenseMilliCredits: 0,
     importRemainderMilliCredits: 0,
     exportRemainderMilliCredits: 0,
     pendingImportEnergyMwh: 0,
@@ -77,6 +81,7 @@ export function settleElectricity(
     if (importedCostMilli > 0) {
       state.balanceMilliCredits -= importedCostMilli;
       state.lifetimeExpenseMilliCredits += importedCostMilli;
+      state.lifetimeElectricityExpenseMilliCredits += importedCostMilli;
       state.ledger.unshift({
         id: `electricity-import-${tick}`,
         tick,
@@ -99,6 +104,7 @@ export function settleElectricity(
     if (exportedRevenueMilli > 0) {
       state.balanceMilliCredits += exportedRevenueMilli;
       state.lifetimeIncomeMilliCredits += exportedRevenueMilli;
+      state.lifetimeElectricityIncomeMilliCredits += exportedRevenueMilli;
       state.ledger.unshift({
         id: `electricity-export-${tick}`,
         tick,

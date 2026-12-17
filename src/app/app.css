@@ -807,3 +807,24 @@ button:active { transform:translateY(1px); }
     max-height:calc(100dvh - 230px)!important;
   }
 }
+
+
+/* Inspector is hidden until a machine is selected and the player requests it. */
+.workspace-focus .inspector:not(.inspector-open) {
+  display:none!important;
+}
+.workspace-focus .inspector.inspector-open {
+  display:block!important;
+}
+.workspace-focus .canvas-sim-controls .inspector-toggle-active {
+  border-color:#d9953e;
+  color:#ffca7e;
+  background:#382a1b;
+}
+@media(max-width:760px) {
+  .workspace-focus .canvas-sim-controls .inspector-toggle-active {
+    border-color:#d9953e;
+    color:#ffca7e;
+    background:#382a1b;
+  }
+}

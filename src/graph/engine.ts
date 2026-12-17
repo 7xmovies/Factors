@@ -30,10 +30,10 @@ export function placeMachine(
 
 function findPort(graph: FactoryGraph, endpoint: PortEndpoint, machines: MachineDefinition[]) {
   const node = graph.nodes.find((item) => item.id === endpoint.nodeId);
-  if (!node) return { error: failure<never>("unknown-node", `Node "${endpoint.nodeId}" was not found.`) } as const;
+  if (!node) return { error: { code: "unknown-node" as const, message: `Node "${endpoint.nodeId}" was not found.` } } as const;
   const machine = machines.find((item) => item.id === node.machineId);
   const port = machine?.ports.find((item) => item.id === endpoint.portId);
-  if (!port) return { error: failure<never>("unknown-port", `Port "${endpoint.portId}" was not found on ${node.id}.`) } as const;
+  if (!port) return { error: { code: "unknown-port" as const, message: `Port "${endpoint.portId}" was not found on ${node.id}.` } } as const;
   return { node, port } as const;
 }
 
@@ -55,9 +55,9 @@ export function connectPorts(
 ): GraphResult<{ graph: FactoryGraph; edge: GraphEdge }> {
   if (source.nodeId === target.nodeId) return failure("self-connection", "A machine cannot connect a port to itself.");
   const from = findPort(graph, source, machines);
-  if ("error" in from) return from.error;
+  if ("error" in from) return failure(from.error.code, from.error.message);
   const to = findPort(graph, target, machines);
-  if ("error" in to) return to.error;
+  if ("error" in to) return failure(to.error.code, to.error.message);
   if (from.port.direction !== "output" || to.port.direction !== "input") {
     return failure("wrong-direction", "Connections must run from an output port to an input port.");
   }

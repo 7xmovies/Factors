@@ -60,3 +60,52 @@ export interface Catalogue {
   machines: MachineDefinition[];
   recipes: RecipeDefinition[];
 }
+
+export type TechnologyBranch = "extraction" | "metallurgy" | "chemistry" | "electronics" | "automation" | "manufacturing" | "energy" | "logistics";
+export interface TechnologyDefinition {
+  id: string;
+  name: string;
+  description: string;
+  branch: TechnologyBranch;
+  unlockLevel: number;
+  researchCost: number;
+  prerequisites: string[];
+  unlocksMachines: string[];
+}
+export type MissionObjectiveType = "produce" | "sell" | "deliver" | "build" | "research";
+export interface MissionObjective { type: MissionObjectiveType; targetId: string; amount: number; }
+export interface MissionRewards { credits: number; experience: number; unlockTechnologyIds: string[]; }
+export interface MissionDefinition {
+  id: string;
+  name: string;
+  description: string;
+  chapter: number;
+  unlockLevel: number;
+  prerequisites: string[];
+  objectives: MissionObjective[];
+  rewards: MissionRewards;
+}
+export interface ProgressionLevel { level: number; experienceRequired: number; chapter: number; title: string; }
+export interface ProgressionDefinition {
+  maximumDefinedLevel: number;
+  levels: ProgressionLevel[];
+  antiFarming: { diminishingReturnsAfterRepeatedActions: number; repeatRewardMultiplier: number; resetWindowHours: number; };
+}
+export interface EconomyDefinition {
+  currency: string;
+  startingBalance: number;
+  pricingModel: "bounded-hybrid";
+  marketUpdateIntervalSeconds: number;
+  maximumPriceChangePercent: number;
+  minimumSellPriceMultiplier: number;
+  maximumSellPriceMultiplier: number;
+  defaultAutoSaleReserve: number;
+  transactionCategories: string[];
+  rules: {
+    useIntegerCredits: boolean;
+    requireSufficientFunds: boolean;
+    settleElectricityByMwh: boolean;
+    protectReservedInventory: boolean;
+    autoSaleRequiresExplicitOptIn: boolean;
+  };
+}

@@ -28,6 +28,7 @@ export interface NodeConnection {
   toNodeId: string;
   toPortId: string;
   resourceId?: string;
+  capacityMW?: number;
 }
 
 export interface FactoryNetwork {

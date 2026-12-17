@@ -18,10 +18,10 @@ import { buyResource, configureAutoSell, deliverWarehouseStock, getSellableMachi
 type Screen = "factory" | "power" | "market" | "management";
 
 const navigation: { id: Screen; label: string; icon: string }[] = [
-  { id: "factory", label: "Factory", icon: "▦" },
+  { id: "factory", label: "Factory", icon: "⌂" },
   { id: "power", label: "Power House", icon: "ϟ" },
   { id: "market", label: "Market", icon: "¤" },
-  { id: "management", label: "Management", icon: "⌂" }
+  { id: "management", label: "Management", icon: "⚗" }
 ];
 
 const POWER_EQUIPMENT_IDS = new Set(["solar_panel", "solar_farm", "wind_turbine", "battery_bank"]);
@@ -264,65 +264,124 @@ function App() {
     setClaimedMissionIds((prev) => [...prev, missionId]);
   };
 
-  const netEnergyMwh = powerRuntimeState.exportedEnergyMwh - powerRuntimeState.importedEnergyMwh;
-  const netPowerAccountMilli = economyState.lifetimeElectricityIncomeMilliCredits - economyState.lifetimeElectricityExpenseMilliCredits;
+  const netIncomeRate = economyState.lifetimeIncomeMilliCredits - economyState.lifetimeExpenseMilliCredits;
+  const elapsedFormatted = `${Math.floor(simulation.elapsedSeconds)}s`;
+  const clockFraction = ((simulation.elapsedSeconds % 10) / 10) * 100;
+  const isCanvasScreen = screen === "factory" || screen === "power";
+
+  const hudLeft = (
+    <aside className="hud-top-left" aria-label="Factory status">
+      <div className="hud-card hud-metrics-card">
+        <div className="hud-stat-row">
+          <span className="hud-stat-icon accent-amber">₡</span>
+          <strong className="hud-stat-value">{formatCreditBalance(economyState.balanceMilliCredits)}</strong>
+          <span className="hud-stat-rate">{netIncomeRate >= 0 ? "+" : "−"}₡{formatCreditBalance(Math.abs(netIncomeRate))}</span>
+        </div>
+        <div className="hud-stat-row">
+          <span className="hud-stat-icon accent-cyan">Σ</span>
+          <strong className="hud-stat-value">{totalProducedUnits.toFixed(0)}</strong>
+          <span className="hud-stat-rate">{totalSiteStock.toFixed(1)} stock</span>
+        </div>
+      </div>
+
+      <div className="hud-card hud-timer-card">
+        <button
+          className={`hud-timer-toggle ${simulationRunning ? "running" : ""}`}
+          onClick={() => setSimulationRunning((r) => !r)}
+          aria-label={simulationRunning ? "Pause simulation" : "Run simulation"}
+          title={simulationRunning ? "Pause simulation" : "Run simulation"}
+        >
+          {simulationRunning ? "⏸" : "▶"}
+        </button>
+        <div className="hud-timer-body">
+          <div className="hud-timer-row">
+            <strong>{elapsedFormatted}</strong>
+            <span>{powerRuntimeState.servedDemandMw.toFixed(1)}/{powerRuntimeState.totalDemandMw.toFixed(1)} MW</span>
+          </div>
+          <div className="hud-timer-track">
+            <i style={{ width: `${simulationRunning ? Math.max(12, clockFraction) : 0}%` }} />
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+
+  const hudCenter = (
+    <nav className="hud-top-center" aria-label="Main workspaces">
+      {navigation.map((item) => (
+        <button
+          key={item.id}
+          className={`hud-nav-btn ${screen === item.id ? "active" : ""}`}
+          onClick={() => { setScreen(item.id); setLibraryOpen(false); }}
+          aria-current={screen === item.id ? "page" : undefined}
+          title={item.label}
+        >
+          <span className="hud-nav-icon" aria-hidden="true">{item.icon}</span>
+          <span className="hud-nav-label">{item.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+
+  const hudRight = (
+    <aside className="hud-top-right" aria-label="Quick site actions">
+      <button
+        className={`hud-rail-btn ${screen === "factory" ? "active-amber" : ""}`}
+        onClick={() => setScreen("factory")}
+        aria-label="Center factory workspace"
+        title="NODEWORKS Factory Canvas"
+      >
+        <span>N</span>
+      </button>
+      <button
+        className="hud-rail-btn"
+        onClick={() => setScreen("management")}
+        title={`Level ${currentLevel.level} · ${currentLevel.title}`}
+        aria-label="View progression and milestones"
+      >
+        <span>🏆</span>
+      </button>
+      <button
+        className="hud-rail-btn"
+        onClick={() => setScreen("power")}
+        title={`Power Gen ${powerRuntimeState.totalGenerationMw.toFixed(1)} MW`}
+        aria-label="Quick electrical grid"
+      >
+        <span>ϟ</span>
+      </button>
+      <button
+        className="hud-rail-btn"
+        onClick={() => setScreen("market")}
+        title="Industrial Market"
+        aria-label="Quick commodity desk"
+      >
+        <span>¤</span>
+      </button>
+    </aside>
+  );
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
-        <button className="brand" onClick={() => setScreen("factory")} aria-label="Go to factory workspace">
-          <span className="brand-mark">N</span>
-          <span className="brand-copy">
-            <strong>NODEWORKS</strong>
-            <small>INDUSTRIAL NETWORK</small>
-          </span>
-        </button>
-        <div className="status-strip" aria-label="Factory status">
-          <div className="status-item balance">
-            <span className="status-icon">₡</span>
-            <span><small>BALANCE</small><strong>{formatCreditBalance(economyState.balanceMilliCredits)}</strong></span>
-          </div>
-          <div className="status-item">
-            <span className="status-icon power-icon">ϟ</span>
-            <span><small>POWER LOAD</small><strong>{powerRuntimeState.servedDemandMw.toFixed(1)} / {powerRuntimeState.totalDemandMw.toFixed(1)} MW</strong></span>
-          </div>
-          <div className="status-item generation">
-            <span className="status-icon">ϟ</span>
-            <span><small>POWER GEN</small><strong>{powerRuntimeState.totalGenerationMw.toFixed(1)} MW</strong></span>
-          </div>
-          <div className="status-item totals-chip">
-            <span className="status-icon">Σ</span>
-            <span><small>TOTAL OUTPUT</small><strong>{totalProducedUnits.toFixed(1)} ({totalSiteStock.toFixed(1)} stock)</strong></span>
-          </div>
-          <span className={`preview-label ${simulationRunning ? "simulation-live" : ""}`}>
-            {simulationRunning ? "SIMULATION RUNNING" : "SIMULATION PAUSED"}
-          </span>
-        </div>
-        <button className="mobile-menu" onClick={() => setLibraryOpen((open) => !open)} aria-label="Toggle machine library">☰</button>
-      </header>
-
-      <nav className="workspace-nav" aria-label="Main workspaces">
-        {navigation.map((item) => (
-          <button
-            key={item.id}
-            className={`nav-item ${screen === item.id ? "active" : ""}`}
-            onClick={() => { setScreen(item.id); setLibraryOpen(false); }}
-            aria-current={screen === item.id ? "page" : undefined}
-          >
-            <span className="nav-icon">{item.icon}</span>{item.label}
-          </button>
-        ))}
-        <div className="nav-spacer" />
-        <span className="chapter-tag">
-          CHAPTER {String(currentLevel.chapter).padStart(2, "0")} <b>·</b> {currentLevel.title.toUpperCase()}
-        </span>
-      </nav>
+    <main className={`app-shell blueprint-shell ${isCanvasScreen ? "canvas-mode" : "panel-mode"}`}>
+      {isCanvasScreen ? (
+        <>
+          {hudLeft}
+          {hudCenter}
+          {hudRight}
+        </>
+      ) : (
+        <header className="panel-topbar">
+          {hudLeft}
+          {hudCenter}
+          {hudRight}
+        </header>
+      )}
 
       {screen === "factory" ? (
         <FactoryWorkspace
           graph={graph}
           simulation={simulation}
           simulationRunning={simulationRunning}
+          powerRuntimeState={powerRuntimeState}
           lastError={lastError}
           libraryOpen={libraryOpen}
           selectedNodeId={selectedNodeId}
@@ -339,192 +398,56 @@ function App() {
           onGoToPowerHouse={() => setScreen("power")}
         />
       ) : screen === "power" ? (
-        <section className="management-screen power-house-screen">
-          <div className="screen-heading">
-            <div>
-              <small className="eyebrow">FACTORY POWER MANAGEMENT</small>
-              <h1>Power House</h1>
-              <p>Generate, store, import and export electricity for the entire factory.</p>
-            </div>
-            <span className="phase-pill">{simulationRunning ? "LIVE DISPATCH" : "DISPATCH STANDBY"}</span>
-          </div>
-          <PowerWorkspace
-            nodes={powerNodes}
-            equipment={powerEquipment}
-            powerRuntimeState={powerRuntimeState}
-            simulationRunning={simulationRunning}
-            onInstall={buildPowerEquipment}
-            onToggle={toggleEnabled}
-            onMoveNode={moveNode}
-            onDelete={(nodeId) => { removePowerNodeConnections(nodeId); deleteNode(nodeId); }}
-          />
-          <div className="metric-grid">
-            <Metric
-              label="Renewable generation"
-              value={`${(powerRuntimeState.solarGenerationMw + powerRuntimeState.windGenerationMw).toFixed(1)} MW`}
-              detail={`Solar ${powerRuntimeState.solarGenerationMw.toFixed(1)} · Wind ${powerRuntimeState.windGenerationMw.toFixed(1)} MW`}
-            />
-            <Metric
-              label="Factory demand"
-              value={`${powerRuntimeState.totalDemandMw.toFixed(1)} MW`}
-              detail={`${powerRuntimeState.servedDemandMw.toFixed(1)} MW supplied`}
-            />
-            <Metric
-              label="Grid import"
-              value={`${powerRuntimeState.gridImportMw.toFixed(1)} MW`}
-              detail={`₡${powerRuntimeState.electricityCost.toFixed(2)} lifetime cost · ${powerRuntimeState.importedEnergyMwh.toFixed(4)} MWh`}
-            />
-            <Metric
-              label="Grid export"
-              value={`${powerRuntimeState.gridExportMw.toFixed(1)} MW`}
-              detail={`₡${powerRuntimeState.electricityRevenue.toFixed(2)} lifetime revenue · ${powerRuntimeState.exportedEnergyMwh.toFixed(4)} MWh`}
-            />
-          </div>
-          <div className="power-flow-panel">
-            <div className="power-flow-heading">
-              <div><small className="eyebrow">LIVE ELECTRICAL BALANCE</small><h2>{powerRuntimeState.shortageMw > 0.001 ? "Power shortage detected" : "Power network balanced"}</h2></div>
-              <span className={powerRuntimeState.shortageMw > 0.001 ? "power-warning" : "power-ok"}>{powerRuntimeState.shortageMw.toFixed(2)} MW SHORTAGE</span>
-            </div>
-            <div className="power-flow-grid">
-              <div><small>GENERATION</small><strong>{powerRuntimeState.totalGenerationMw.toFixed(2)} MW</strong></div>
-              <div><small>BATTERY DISCHARGE</small><strong>{powerRuntimeState.batteryDischargeMw.toFixed(2)} MW</strong></div>
-              <div><small>BATTERY CHARGE</small><strong>{powerRuntimeState.batteryChargeMw.toFixed(2)} MW</strong></div>
-              <div><small>NET GRID ENERGY</small><strong>{netEnergyMwh >= 0 ? "+" : ""}{netEnergyMwh.toFixed(4)} MWh</strong></div>
-            </div>
-          </div>
-          <div className="economy-overview-panel">
-            <div className="economy-account-heading">
-              <div><small className="eyebrow">FACTORY TREASURY</small><h2>Electricity account</h2></div>
-              <strong>₡{formatCreditBalance(economyState.balanceMilliCredits)}</strong>
-            </div>
-            <div className="economy-account-metrics">
-              <div><small>LIFETIME ELECTRICITY COST</small><strong>₡{formatCreditBalance(economyState.lifetimeElectricityExpenseMilliCredits)}</strong></div>
-              <div><small>LIFETIME EXPORT INCOME</small><strong>₡{formatCreditBalance(economyState.lifetimeElectricityIncomeMilliCredits)}</strong></div>
-              <div><small>NET POWER PROFIT / COST</small><strong>{netPowerAccountMilli < 0 ? "−" : "+"}₡{formatCreditBalance(Math.abs(netPowerAccountMilli))}</strong></div>
-            </div>
-            <div className="electricity-ledger">
-              <div className="ledger-heading">
-                <h3>Recent electricity transactions</h3>
-                <span>{economyState.ledger.filter((entry) => entry.category === "electricity-import" || entry.category === "electricity-export").length} entries</span>
-              </div>
-              {economyState.ledger.filter((entry) => entry.category === "electricity-import" || entry.category === "electricity-export").length ? (
-                economyState.ledger
-                  .filter((entry) => entry.category === "electricity-import" || entry.category === "electricity-export")
-                  .slice(0, 6)
-                  .map((entry) => (
-                    <div className="ledger-row" key={entry.id}>
-                      <div>
-                        <strong>{entry.category === "electricity-import" ? "Grid electricity imported" : "Electricity exported"}</strong>
-                        <small>{entry.energyMwh.toFixed(6)} MWh · ₡{entry.unitPriceCreditsPerMwh}/MWh</small>
-                      </div>
-                      <strong className={entry.amountMilliCredits < 0 ? "ledger-expense" : "ledger-income"}>
-                        {entry.amountMilliCredits < 0 ? "−" : "+"}₡{formatCreditBalance(Math.abs(entry.amountMilliCredits))}
-                      </strong>
-                    </div>
-                  ))
-              ) : (
-                <p className="ledger-empty">No electricity transactions yet. Enable grid import or export and run the factory simulation to record settlements.</p>
-              )}
-            </div>
-          </div>
-          <div className="power-management-grid">
-            <section className="power-control-card">
-              <div className="power-card-heading"><div><small className="eyebrow">UTILITY CONNECTION</small><h2>External grid</h2></div><span>GRID</span></div>
-              <p>Buy electricity when local generation and battery reserves cannot cover demand. Sell unused renewable surplus when export is enabled.</p>
-              <div className="power-setting-row">
-                <div><strong>Import electricity</strong><small>Limit {powerSettings.importLimitMw} MW · ₡{powerSettings.importPricePerMwh}/MWh</small></div>
-                <button className={powerSettings.gridImportEnabled ? "power-toggle active" : "power-toggle"} onClick={() => setPowerSettings((value) => ({ ...value, gridImportEnabled: !value.gridImportEnabled }))}>
-                  {powerSettings.gridImportEnabled ? "ON" : "OFF"}
-                </button>
-              </div>
-              <div className="power-setting-row">
-                <div><strong>Export surplus</strong><small>Limit {powerSettings.exportLimitMw} MW · ₡{powerSettings.exportPricePerMwh}/MWh</small></div>
-                <button className={powerSettings.gridExportEnabled ? "power-toggle active" : "power-toggle"} onClick={() => setPowerSettings((value) => ({ ...value, gridExportEnabled: !value.gridExportEnabled }))}>
-                  {powerSettings.gridExportEnabled ? "ON" : "OFF"}
-                </button>
-              </div>
-            </section>
-            <section className="power-control-card">
-              <div className="power-card-heading"><div><small className="eyebrow">ENERGY STORAGE</small><h2>Battery system</h2></div><span>{powerNodes.filter(({ node }) => node.machineId === "battery_bank").length} BANKS</span></div>
-              <p>Batteries absorb renewable surplus and discharge when production demand rises. A reserve protects stored energy.</p>
-              <div className="power-setting-row">
-                <div><strong>Reserve level</strong><small>{powerSettings.batteryReservePercent}% minimum charge</small></div>
-                <div className="power-stepper">
-                  <button onClick={() => setPowerSettings((value) => ({ ...value, batteryReservePercent: Math.max(0, value.batteryReservePercent - 5) }))} aria-label="Lower battery reserve">−</button>
-                  <button onClick={() => setPowerSettings((value) => ({ ...value, batteryReservePercent: Math.min(100, value.batteryReservePercent + 5) }))} aria-label="Raise battery reserve">＋</button>
-                </div>
-              </div>
-              {powerNodes.filter(({ node }) => node.machineId === "battery_bank").map(({ node }) => (
-                <div className="battery-level" key={node.id}>
-                  <div><strong>{node.id}</strong><span>{(powerRuntimeState.batteryEnergyMwh[node.id] ?? 0).toFixed(2)} / 20 MWh</span></div>
-                  <div className="battery-track"><i style={{ width: `${Math.min(100, (powerRuntimeState.batteryEnergyMwh[node.id] ?? 0) / 20 * 100)}%` }} /></div>
-                </div>
-              ))}
-              {!powerNodes.some(({ node }) => node.machineId === "battery_bank") && (
-                <p className="power-empty">Install a Battery Bank below to store surplus energy on the Power House node canvas.</p>
-              )}
-            </section>
-          </div>
-          <div className="shared-node-list">
-            <h2>Installed power infrastructure</h2>
-            {powerNodes.length ? (
-              powerNodes.map(({ node, machine }) => (
-                <div key={node.id}>
-                  {machine?.name}<span>{node.id} · {node.enabled ? "Enabled" : "Paused"}</span>
-                </div>
-              ))
-            ) : (
-              <p>Install a Solar Array below to start generating electricity.</p>
-            )}
-          </div>
-        </section>
-      ) : screen === "market" ? (
-        <MarketWorkspace
-          economyState={economyState}
-          graph={graph}
-          simulation={simulation}
-          marketResourceId={marketResourceId}
-          marketQuantity={marketQuantity}
-          marketSource={marketSource}
-          marketTargetNode={marketTargetNode}
-          marketNotice={marketNotice}
-          onChangeResourceId={(id) => { setMarketResourceId(id); setMarketNotice(null); }}
-          onChangeQuantity={setMarketQuantity}
-          onChangeSource={setMarketSource}
-          onChangeTargetNode={setMarketTargetNode}
-          onBuy={performMarketBuy}
-          onSell={performMarketSell}
-          onDeliver={performWarehouseDelivery}
-          onToggleAutoSell={toggleAutomaticSelling}
-          onUpdateAutoSellPolicy={updateAutoSellPolicy}
-        />
-      ) : (
-        <ManagementWorkspace
-          graph={graph}
-          simulation={simulation}
+        <PowerWorkspace
+          nodes={powerNodes}
+          equipment={powerEquipment}
           powerRuntimeState={powerRuntimeState}
+          powerSettings={powerSettings}
           economyState={economyState}
-          experience={experience}
-          claimedMissionIds={claimedMissionIds}
-          onClaimMission={handleClaimMission}
+          simulationRunning={simulationRunning}
+          onToggleSimulation={() => setSimulationRunning((running) => !running)}
+          onUpdatePowerSettings={setPowerSettings}
+          onInstall={buildPowerEquipment}
+          onToggle={toggleEnabled}
+          onMoveNode={moveNode}
+          onDelete={(nodeId) => { removePowerNodeConnections(nodeId); deleteNode(nodeId); }}
         />
+      ) : screen === "market" ? (
+        <div className="blueprint-panel-page">
+          <MarketWorkspace
+            economyState={economyState}
+            graph={graph}
+            simulation={simulation}
+            marketResourceId={marketResourceId}
+            marketQuantity={marketQuantity}
+            marketSource={marketSource}
+            marketTargetNode={marketTargetNode}
+            marketNotice={marketNotice}
+            onChangeResourceId={(id) => { setMarketResourceId(id); setMarketNotice(null); }}
+            onChangeQuantity={setMarketQuantity}
+            onChangeSource={setMarketSource}
+            onChangeTargetNode={setMarketTargetNode}
+            onBuy={performMarketBuy}
+            onSell={performMarketSell}
+            onDeliver={performWarehouseDelivery}
+            onToggleAutoSell={toggleAutomaticSelling}
+            onUpdateAutoSellPolicy={updateAutoSellPolicy}
+          />
+        </div>
+      ) : (
+        <div className="blueprint-panel-page">
+          <ManagementWorkspace
+            graph={graph}
+            simulation={simulation}
+            powerRuntimeState={powerRuntimeState}
+            economyState={economyState}
+            experience={experience}
+            claimedMissionIds={claimedMissionIds}
+            onClaimMission={handleClaimMission}
+          />
+        </div>
       )}
-
-      <footer className="bottom-bar">
-        <span>NODEWORKS <b>GRAPH & SIMULATION ENGINE</b></span>
-        <span>{graph.nodes.length} NODES · {graph.edges.length} EDGES · {totalProducedUnits.toFixed(0)} PRODUCED</span>
-      </footer>
     </main>
-  );
-}
-
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <article className="metric-card">
-      <small>{label}</small>
-      <strong>{value}</strong>
-      <span>{detail}</span>
-    </article>
   );
 }
 

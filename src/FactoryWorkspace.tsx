@@ -3,12 +3,14 @@ import type { PointerEvent as ReactPointerEvent, WheelEvent } from "react";
 import { machines, recipes, resources } from "./content";
 import type { MachineDefinition } from "./content/types";
 import type { FactoryGraph, GraphEdge, GraphError, GraphNode, PortEndpoint } from "./graph/types";
+import type { PowerRuntimeState } from "./power/types";
 import type { SimulationState } from "./simulation/types";
 
 interface FactoryWorkspaceProps {
   graph: FactoryGraph;
   simulation: SimulationState;
   simulationRunning: boolean;
+  powerRuntimeState: PowerRuntimeState;
   lastError: GraphError | null;
   libraryOpen: boolean;
   selectedNodeId: string | null;
@@ -35,26 +37,51 @@ interface WireDragState {
   hoveredTarget: PortEndpoint | null;
 }
 
-const NODE_WIDTH = 240;
+const NODE_WIDTH = 228;
 
 const CATEGORIES = [
-  { id: "extraction", label: "Mining & Extraction", icon: "⛏" },
+  { id: "all", label: "All", icon: "⊞" },
+  { id: "extraction", label: "Extraction", icon: "⛏" },
   { id: "processing", label: "Processing", icon: "⚙" },
   { id: "metallurgy", label: "Metallurgy", icon: "♨" },
-  { id: "chemicals", label: "Chemicals & Petrochemicals", icon: "⚗" },
+  { id: "chemicals", label: "Chemicals", icon: "⚗" },
   { id: "electronics", label: "Electronics", icon: "▦" },
   { id: "manufacturing", label: "Manufacturing", icon: "🏭" },
-  { id: "logistics", label: "Logistics & Buffers", icon: "⇄" }
+  { id: "logistics", label: "Logistics", icon: "⇄" }
 ] as const;
+
+const SECTOR_ICON: Record<string, string> = {
+  extraction: "⛏",
+  processing: "⚙",
+  metallurgy: "♨",
+  chemicals: "⚗",
+  electronics: "▦",
+  manufacturing: "🏭",
+  logistics: "⇄",
+  support: "❖",
+  power: "ϟ"
+};
 
 const machineById = new Map(machines.map((m) => [m.id, m]));
 const resourceById = new Map(resources.map((r) => [r.id, r]));
 const recipeById = new Map(recipes.map((r) => [r.id, r]));
 
+function wireColorForResource(resourceId: string): string {
+  const res = resourceById.get(resourceId);
+  if (!res) return "#4ade80";
+  if (res.form === "liquid") return "#38bdf8";
+  if (res.form === "gas") return "#a78bfa";
+  if (res.category === "fuel") return "#f59e0b";
+  if (res.category === "metal" || res.category === "component") return "#facc15";
+  if (res.category === "advanced") return "#fb923c";
+  return "#4ade80";
+}
+
 export default function FactoryWorkspace({
   graph,
   simulation,
   simulationRunning,
+  powerRuntimeState,
   lastError,
   libraryOpen,
   selectedNodeId,
@@ -71,11 +98,14 @@ export default function FactoryWorkspace({
   onGoToPowerHouse
 }: FactoryWorkspaceProps) {
   const [libraryQuery, setLibraryQuery] = useState("");
+  const [libraryCategory, setLibraryCategory] = useState<string>("all");
+  const [libraryView, setLibraryView] = useState<"grid" | "list">("grid");
+  const [previewMachineId, setPreviewMachineId] = useState<string>("iron_extractor");
   const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
   const [pendingConnection, setPendingConnection] = useState<{ source: PortEndpoint; target: PortEndpoint; resources: string[] } | null>(null);
   const [wireDrag, setWireDrag] = useState<WireDragState | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 32, y: 32 });
+  const [pan, setPan] = useState({ x: 80, y: 96 });
 
   const worldRef = useRef<HTMLDivElement | null>(null);
   const portRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -123,8 +153,7 @@ export default function FactoryWorkspace({
     }
 
     const totalProduced = Object.values(simulation.produced).reduce((sum, val) => sum + val, 0);
-    const totalTransferred = Object.values(simulation.transferred).reduce((sum, val) => sum + val, 0);
-    return { active, waiting, noPower, paused, powerDemand, maintenance, storedUnits, cycles, totalProduced, totalTransferred };
+    return { active, waiting, noPower, paused, powerDemand, maintenance, storedUnits, cycles, totalProduced };
   }, [placedMachines, simulation]);
 
   const setPortRef = (nodeId: string, portId: string) => (el: HTMLButtonElement | null) => {
@@ -156,7 +185,7 @@ export default function FactoryWorkspace({
 
     return {
       x: direction === "output" ? baseX + NODE_WIDTH : baseX,
-      y: baseY + 76 + portIndex * 36
+      y: baseY + 68 + portIndex * 32
     };
   };
 
@@ -249,10 +278,7 @@ export default function FactoryWorkspace({
       const source = wireDrag.source;
       const sourceDir = wireDrag.direction;
       setWireDrag(null);
-      if (distance < 6) {
-        // Click fallback is handled by onClick on the button.
-        return;
-      }
+      if (distance < 6) return;
       if (target) {
         finalizeConnection(source, sourceDir, target, sourceDir === "output" ? "input" : "output");
       }
@@ -277,7 +303,7 @@ export default function FactoryWorkspace({
 
   const buildMachine = (machineId: string) => {
     const index = placedMachines.length;
-    onAddMachine(machineId, { x: 40 + (index % 3) * 290, y: 40 + Math.floor(index / 3) * 250 });
+    onAddMachine(machineId, { x: 80 + (index % 3) * 280, y: 60 + Math.floor(index / 3) * 230 });
   };
 
   const handleNodePointerDown = (event: ReactPointerEvent<HTMLDivElement>, node: { id: string; x: number; y: number }) => {
@@ -324,144 +350,57 @@ export default function FactoryWorkspace({
   const selectedConnections = selectedNode ? graph.edges.filter((edge) => edge.fromNodeId === selectedNode.id || edge.toNodeId === selectedNode.id) : [];
 
   const productionCatalogue = useMemo(
-    () => machines.filter((m) => m.sector !== "power" && m.sector !== "support"),
+    () => machines.filter((m) => m.sector !== "power"),
     []
   );
   const filteredQuery = libraryQuery.trim().toLowerCase();
+  const visibleCatalogue = useMemo(
+    () =>
+      productionCatalogue.filter(
+        (machine) =>
+          (libraryCategory === "all" || machine.sector === libraryCategory) &&
+          (!filteredQuery ||
+            machine.name.toLowerCase().includes(filteredQuery) ||
+            machine.description.toLowerCase().includes(filteredQuery))
+      ),
+    [productionCatalogue, libraryCategory, filteredQuery]
+  );
+  const previewMachine = machineById.get(previewMachineId) ?? visibleCatalogue[0] ?? productionCatalogue[0]!;
 
-  const renderWirePath = (x1: number, y1: number, x2: number, y2: number) => {
-    const dx = Math.max(48, Math.abs(x2 - x1) * 0.45);
-    return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+  // Orthogonal stepped circuit-board wire (Upload Labs style)
+  const renderCircuitWire = (x1: number, y1: number, x2: number, y2: number) => {
+    if (x2 >= x1 + 24) {
+      const midX = (x1 + x2) / 2;
+      return `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+    }
+    const offset = 28;
+    const midY = (y1 + y2) / 2;
+    return `M ${x1} ${y1} L ${x1 + offset} ${y1} L ${x1 + offset} ${midY} L ${x2 - offset} ${midY} L ${x2 - offset} ${y2} L ${x2} ${y2}`;
   };
 
   const activeSource = wireDrag ? { endpoint: wireDrag.source, direction: wireDrag.direction } : connectionSource ? { endpoint: connectionSource, direction: "output" as const } : null;
 
   return (
-    <section className="workspace">
-      <aside className={`machine-library ${libraryOpen ? "open" : ""}`}>
-        <div className="panel-heading">
-          <div>
-            <small className="eyebrow">BUILD</small>
-            <h2>Machine library</h2>
+    <section className="workspace blueprint-workspace">
+      {/* Floating Alerts / Connection Prompt */}
+      <div className="floating-banners">
+        {totals.noPower > 0 && (
+          <div className="graph-alert" role="status">
+            <span>{totals.noPower} machine(s) need electricity</span>
+            <button onClick={onGoToPowerHouse}>Open Power House →</button>
           </div>
-          <button className="icon-button" onClick={() => onSetLibraryOpen(false)} aria-label="Close machine library">×</button>
-        </div>
-        <div className="machine-list" aria-label="Available machine catalogue">
-          <div className="catalogue-summary">
-            <strong>{machines.filter((machine) => machine.sector !== "power").length} machines</strong>
-            <span>Place machines on the canvas, then drag a line from an OUT port to an IN port to wire resources.</span>
-          </div>
-          <label className="library-search">
-            <input
-              type="search"
-              placeholder="Filter machines..."
-              aria-label="Filter machine library"
-              value={libraryQuery}
-              onChange={(event) => setLibraryQuery(event.target.value)}
-            />
-          </label>
-          {CATEGORIES.map((category) => {
-            const categoryMachines = productionCatalogue.filter(
-              (machine) =>
-                machine.sector === category.id &&
-                (!filteredQuery ||
-                  machine.name.toLowerCase().includes(filteredQuery) ||
-                  machine.description.toLowerCase().includes(filteredQuery))
-            );
-            if (!categoryMachines.length) return null;
-            return (
-              <details className="machine-category" key={category.id} open={category.id === "extraction" || Boolean(filteredQuery)}>
-                <summary className="machine-category-heading">
-                  <span className="machine-category-icon" aria-hidden="true">{category.icon}</span>
-                  <strong>{category.label}</strong>
-                  <span className="machine-category-count">{categoryMachines.length}</span>
-                  <span className="machine-category-chevron" aria-hidden="true">⌄</span>
-                </summary>
-                <div className="machine-category-items">
-                  {categoryMachines.map((machine) => (
-                    <article className="machine-card" key={machine.id}>
-                      <div className="machine-card-top">
-                        <strong>{machine.name}</strong>
-                        <span className="machine-sector">{machine.sector}</span>
-                      </div>
-                      <p>{machine.description}</p>
-                      <div className="machine-meta">
-                        <span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span>
-                        <span>₡{machine.buildCost.toLocaleString("en-US")}</span>
-                        <span>{machine.powerDemandMw} MW</span>
-                        <span>{machine.ports.filter((p) => p.direction === "input").length} IN / {machine.ports.filter((p) => p.direction === "output").length} OUT</span>
-                      </div>
-                      <button className="build-machine-button" onClick={() => buildMachine(machine.id)}>
-                        <span aria-hidden="true">＋</span> Build {machine.name}
-                      </button>
-                    </article>
-                  ))}
-                </div>
-              </details>
-            );
-          })}
-        </div>
-      </aside>
-
-      <div className="canvas-area">
-        <div className="canvas-toolbar">
-          <div className="canvas-title">
-            <span className={simulationRunning ? "live-dot" : "live-dot paused"} />
-            Factory
-            <span className="subtle-separator">/</span>
-            <span className="muted">Node workspace</span>
-          </div>
-          <div className="canvas-actions">
-            <div className="zoom-controls" aria-label="Canvas zoom controls">
-              <button onClick={() => setZoom((value) => Math.max(0.45, Number((value - 0.1).toFixed(2))))} aria-label="Zoom out">−</button>
-              <span>{Math.round(zoom * 100)}%</span>
-              <button onClick={() => setZoom((value) => Math.min(1.6, Number((value + 0.1).toFixed(2))))} aria-label="Zoom in">＋</button>
-              <button onClick={() => { setZoom(1); setPan({ x: 32, y: 32 }); }} aria-label="Reset canvas view">Reset</button>
-            </div>
-            <button
-              className={`simulation-button ${simulationRunning ? "running" : ""}`}
-              onClick={onToggleSimulation}
-              aria-label={simulationRunning ? "Pause simulation" : "Run simulation"}
-            >
-              {simulationRunning ? "Ⅱ Pause" : "▶ Run"}
-            </button>
-            <button className="primary-button" onClick={() => onSetLibraryOpen(!libraryOpen)}>
-              <span>＋</span> Machine library
-            </button>
-          </div>
-        </div>
-
-        <div className="factory-totals-bar" aria-label="Factory totals">
-          <span><strong>{placedMachines.length}</strong> nodes ({totals.active} active · {totals.waiting} waiting · {totals.paused} paused)</span>
-          <span aria-hidden="true">·</span>
-          <span><strong>{factoryEdges.length}</strong> wires</span>
-          <span aria-hidden="true">·</span>
-          <span><strong>{totals.totalProduced.toFixed(1)}</strong> produced</span>
-          <span aria-hidden="true">·</span>
-          <span><strong>{totals.storedUnits.toFixed(1)}</strong> stored</span>
-          <span aria-hidden="true">·</span>
-          <span><strong>{totals.powerDemand.toFixed(1)} MW</strong> demand</span>
-          <span aria-hidden="true">·</span>
-          <span><strong>₡{totals.maintenance.toLocaleString("en-US")}/min</strong> upkeep</span>
-          {totals.noPower > 0 && (
-            <button className="totals-power-alert" onClick={onGoToPowerHouse}>
-              {totals.noPower} unpowered — Open Power House →
-            </button>
-          )}
-        </div>
-
+        )}
         {lastError && (
           <div className="graph-alert" role="alert">
             <span>{lastError.message}</span>
             <button onClick={onClearError} aria-label="Dismiss graph error">×</button>
           </div>
         )}
-
         {(connectionSource || wireDrag) && (
           <div className="connection-hint" role="status">
             {pendingConnection ? (
               <>
-                Choose the resource for this connection:{" "}
+                Choose resource:{" "}
                 {pendingConnection.resources.map((resourceId) => (
                   <button key={resourceId} onClick={() => chooseConnectionResource(resourceId)}>
                     {resourceId}
@@ -471,197 +410,363 @@ export default function FactoryWorkspace({
             ) : wireDrag ? (
               <>Drag onto a highlighted compatible port and release to connect.</>
             ) : (
-              <>Select a compatible input port to connect from {connectionSource?.nodeId} (or drag between any OUT and IN ports).</>
+              <>Select a compatible input port for {connectionSource?.nodeId} (or drag between ports).</>
             )}
             <button onClick={() => { setConnectionSource(null); setPendingConnection(null); setWireDrag(null); }}>Cancel</button>
           </div>
         )}
+      </div>
 
-        <div
-          className="factory-canvas graph-canvas"
-          aria-label="Factory node canvas"
-          onPointerDown={handleCanvasPointerDown}
-          onPointerMove={handleCanvasPointerMove}
-          onPointerUp={handleCanvasPointerUp}
-          onPointerCancel={handleCanvasPointerUp}
-          onWheel={handleCanvasWheel}
-        >
-          <div ref={worldRef} className="graph-world" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
-            <svg className="graph-edges" aria-hidden="true">
-              {factoryEdges.map((edge: GraphEdge) => {
-                const start = getPortWorldPos(edge.fromNodeId, edge.fromPortId, "output");
-                const end = getPortWorldPos(edge.toNodeId, edge.toPortId, "input");
-                const d = renderWirePath(start.x, start.y, end.x, end.y);
-                const sourceActive = (simulation.inventory[edge.fromNodeId]?.[edge.resourceId] ?? 0) > 0;
-                return (
-                  <g key={edge.id} className={simulationRunning && sourceActive ? "edge-flowing" : ""}>
-                    <path d={d} />
-                    <circle cx={start.x} cy={start.y} r={4} className="edge-endpoint" />
-                    <circle cx={end.x} cy={end.y} r={4} className="edge-endpoint" />
-                  </g>
-                );
-              })}
-              {wireDrag && (() => {
-                const start = getPortWorldPos(wireDrag.source.nodeId, wireDrag.source.portId, wireDrag.direction);
-                const d = wireDrag.direction === "output"
-                  ? renderWirePath(start.x, start.y, wireDrag.currentX, wireDrag.currentY)
-                  : renderWirePath(wireDrag.currentX, wireDrag.currentY, start.x, start.y);
-                return (
-                  <g className="wire-preview">
-                    <path d={d} />
-                    <circle cx={wireDrag.currentX} cy={wireDrag.currentY} r={5} />
-                  </g>
-                );
-              })()}
-            </svg>
-
-            {factoryEdges.map((edge) => {
+      {/* Full-Bleed Infinite Blueprint Canvas */}
+      <div
+        className="factory-canvas graph-canvas blueprint-canvas"
+        aria-label="Factory node canvas"
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerUp}
+        onWheel={handleCanvasWheel}
+      >
+        <div ref={worldRef} className="graph-world" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
+          <svg className="graph-edges" aria-hidden="true">
+            {factoryEdges.map((edge: GraphEdge) => {
               const start = getPortWorldPos(edge.fromNodeId, edge.fromPortId, "output");
               const end = getPortWorldPos(edge.toNodeId, edge.toPortId, "input");
-              const midX = (start.x + end.x) / 2;
-              const midY = (start.y + end.y) / 2;
-              const resourceName = resourceById.get(edge.resourceId)?.name ?? edge.resourceId;
+              const d = renderCircuitWire(start.x, start.y, end.x, end.y);
+              const color = wireColorForResource(edge.resourceId);
+              const sourceActive = (simulation.inventory[edge.fromNodeId]?.[edge.resourceId] ?? 0) > 0;
               return (
-                <div className="edge-chip" key={`chip-${edge.id}`} style={{ left: midX, top: midY }}>
-                  <span>{resourceName} · {edge.maxRatePerSecond.toFixed(1)}/s</span>
-                  <button
-                    type="button"
-                    aria-label={`Disconnect ${edge.resourceId} from ${edge.fromNodeId} to ${edge.toNodeId}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDisconnectEdge(edge.id);
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
+                <g key={edge.id} className={simulationRunning && sourceActive ? "edge-flowing" : ""}>
+                  <path d={d} style={{ stroke: color }} />
+                  <circle cx={start.x} cy={start.y} r={3.5} style={{ fill: color }} />
+                  <polygon
+                    points={`${end.x - 6},${end.y - 4} ${end.x},${end.y} ${end.x - 6},${end.y + 4}`}
+                    style={{ fill: color }}
+                  />
+                </g>
               );
             })}
-
-            {placedMachines.map(({ node, machine }) => {
-              const nodeInventory = simulation.inventory[node.id] ?? {};
-              const nodeStockTotal = Object.values(nodeInventory).reduce((sum, amt) => sum + amt, 0);
-              const nodeCycles = simulation.cyclesCompleted[node.id] ?? 0;
-              const activeRecipe = simulation.activeRecipes[node.id];
-              const recipeDef = activeRecipe ? recipeById.get(activeRecipe.recipeId) : undefined;
-              const progressPct = activeRecipe && recipeDef
-                ? Math.min(100, Math.max(0, ((recipeDef.durationSeconds - activeRecipe.remainingSeconds) / recipeDef.durationSeconds) * 100))
-                : 0;
-              const statusState = simulation.machineStatus[node.id]?.state ?? (node.enabled ? "idle" : "paused");
-
+            {wireDrag && (() => {
+              const start = getPortWorldPos(wireDrag.source.nodeId, wireDrag.source.portId, wireDrag.direction);
+              const d = wireDrag.direction === "output"
+                ? renderCircuitWire(start.x, start.y, wireDrag.currentX, wireDrag.currentY)
+                : renderCircuitWire(wireDrag.currentX, wireDrag.currentY, start.x, start.y);
               return (
-                <article
-                  className={`graph-node ${node.enabled ? "" : "paused"} ${selectedNodeId === node.id ? "selected" : ""}`}
-                  key={node.id}
-                  style={{ left: node.x, top: node.y }}
+                <g className="wire-preview">
+                  <path d={d} />
+                  <circle cx={wireDrag.currentX} cy={wireDrag.currentY} r={4.5} />
+                </g>
+              );
+            })()}
+          </svg>
+
+          {factoryEdges.map((edge) => {
+            const start = getPortWorldPos(edge.fromNodeId, edge.fromPortId, "output");
+            const end = getPortWorldPos(edge.toNodeId, edge.toPortId, "input");
+            const midX = (start.x + end.x) / 2;
+            const midY = (start.y + end.y) / 2;
+            const resourceName = resourceById.get(edge.resourceId)?.name ?? edge.resourceId;
+            return (
+              <div className="edge-chip" key={`chip-${edge.id}`} style={{ left: midX, top: midY }}>
+                <span>{resourceName} · {edge.maxRatePerSecond.toFixed(1)}/s</span>
+                <button
+                  type="button"
+                  aria-label={`Disconnect ${edge.resourceId} from ${edge.fromNodeId} to ${edge.toNodeId}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onDisconnectEdge(edge.id);
+                  }}
                 >
-                  <div
-                    className="graph-node-heading"
-                    onPointerDown={(event) => handleNodePointerDown(event, node)}
-                    onPointerMove={handleNodePointerMove}
-                    onPointerUp={handleNodePointerUp}
-                    onPointerCancel={handleNodePointerUp}
-                  >
-                    <span className="node-status" />
-                    <div>
-                      <strong>{machine.name}</strong>
-                      <small>{node.id} · {machine.sector}</small>
-                    </div>
-                    <span className={`runtime-pill runtime-${statusState}`}>{statusState}</span>
-                  </div>
-
-                  {activeRecipe && recipeDef && (
-                    <div className="node-progress">
-                      <div>
-                        <span>{recipeDef.name}</span>
-                        <b>{Math.round(progressPct)}%</b>
-                      </div>
-                      <div className="node-progress-track"><i style={{ width: `${progressPct}%` }} /></div>
-                    </div>
-                  )}
-
-                  <div className="node-ports">
-                    {machine.ports.map((port) => {
-                      const endpoint: PortEndpoint = { nodeId: node.id, portId: port.id };
-                      const isCompatible = activeSource
-                        ? arePortsCompatible(activeSource.endpoint, activeSource.direction, endpoint, port.direction).length > 0
-                        : false;
-                      const isSnapTarget =
-                        wireDrag?.hoveredTarget?.nodeId === node.id && wireDrag?.hoveredTarget?.portId === port.id;
-                      const isSelectedSource =
-                        (wireDrag?.source.nodeId === node.id && wireDrag?.source.portId === port.id) ||
-                        (connectionSource?.nodeId === node.id && connectionSource?.portId === port.id);
-                      return (
-                        <button
-                          key={port.id}
-                          ref={setPortRef(node.id, port.id)}
-                          data-port-node={node.id}
-                          data-port-id={port.id}
-                          data-port-dir={port.direction}
-                          className={`node-port ${port.direction} ${isCompatible ? "port-compatible" : ""} ${isSnapTarget ? "port-snap-target" : ""} ${isSelectedSource ? "port-source-active" : ""}`}
-                          aria-label={`${port.direction === "output" ? "Output" : "Input"} ${port.accepts.join(", ")} from ${node.id}`}
-                          onPointerDown={(event) => handlePortPointerDown(event, endpoint, port.direction)}
-                          onClick={() => handlePortClick(endpoint, port.direction)}
-                          title={`${port.direction}: ${port.accepts.join(", ")} · ${port.ratePerSecond}/s (drag or click to connect)`}
-                        >
-                          {port.direction === "input" && <i className="port-handle" aria-hidden="true" />}
-                          <span>{port.direction === "output" ? "OUT" : "IN"}</span>
-                          <b className="port-label">{port.accepts.join(" / ")}</b>
-                          {port.direction === "output" && <i className="port-handle" aria-hidden="true" />}
-                        </button>
-                      );
-                    })}
-                    {machine.ports.length === 0 && (
-                      <small className="no-ports">Support module — operates site-wide when powered.</small>
-                    )}
-                  </div>
-
-                  <div className="node-stock-strip">
-                    <span>Stock: <strong>{nodeStockTotal.toFixed(1)}</strong></span>
-                    {nodeCycles > 0 && <span>Cycles: <strong>{nodeCycles}</strong></span>}
-                    {Object.entries(nodeInventory).slice(0, 2).map(([resId, amt]) => (
-                      <span key={resId} className="node-stock-item">{resId.replaceAll("_", " ")} {amt.toFixed(1)}</span>
-                    ))}
-                  </div>
-
-                  <div className="graph-node-footer">
-                    <span>{machine.powerDemandMw} MW · ₡{machine.buildCost.toLocaleString("en-US")}</span>
-                    <div>
-                      <button onClick={() => onSelectNode(node.id)}>Inspect</button>
-                      <button onClick={() => onToggleEnabled(node.id)}>{node.enabled ? "Pause" : "Resume"}</button>
-                      <button
-                        className="danger-action"
-                        onClick={() => {
-                          onDeleteNode(node.id);
-                          if (selectedNodeId === node.id) onSelectNode(null);
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-
-            {placedMachines.length === 0 && (
-              <div className="canvas-empty">
-                <div className="empty-grid-icon"><span>＋</span></div>
-                <h1>Build your first production node.</h1>
-                <p>Place machines, drag lines between compatible resource ports, and monitor live production totals.</p>
-                <button className="primary-button large" onClick={() => onSetLibraryOpen(true)}>
-                  Open machine library <span>→</span>
+                  ×
                 </button>
-                <small>GRAPH ENGINE · PRODUCTION SIMULATION READY</small>
               </div>
-            )}
-          </div>
-          <div className="canvas-coordinates">
-            PLOT A-01 <span>·</span> {placedMachines.length} NODES <span>·</span> {factoryEdges.length} EDGES <span>·</span> {totals.totalProduced.toFixed(1)} PRODUCED
-          </div>
+            );
+          })}
+
+          {placedMachines.map(({ node, machine }) => {
+            const nodeInventory = simulation.inventory[node.id] ?? {};
+            const nodeStockTotal = Object.values(nodeInventory).reduce((sum, amt) => sum + amt, 0);
+            const nodeCycles = simulation.cyclesCompleted[node.id] ?? 0;
+            const activeRecipe = simulation.activeRecipes[node.id];
+            const recipeDef = activeRecipe ? recipeById.get(activeRecipe.recipeId) : undefined;
+            const progressPct = activeRecipe && recipeDef
+              ? Math.min(100, Math.max(0, ((recipeDef.durationSeconds - activeRecipe.remainingSeconds) / recipeDef.durationSeconds) * 100))
+              : 0;
+            const statusState = simulation.machineStatus[node.id]?.state ?? (node.enabled ? "idle" : "paused");
+            const sectorIcon = SECTOR_ICON[machine.sector] ?? "⚙";
+
+            return (
+              <article
+                className={`graph-node circuit-node ${node.enabled ? "" : "paused"} ${selectedNodeId === node.id ? "selected" : ""}`}
+                key={node.id}
+                style={{ left: node.x, top: node.y }}
+              >
+                <div
+                  className="graph-node-heading"
+                  onPointerDown={(event) => handleNodePointerDown(event, node)}
+                  onPointerMove={handleNodePointerMove}
+                  onPointerUp={handleNodePointerUp}
+                  onPointerCancel={handleNodePointerUp}
+                >
+                  <span className="node-sector-icon" aria-hidden="true">{sectorIcon}</span>
+                  <div>
+                    <strong>{machine.name}</strong>
+                    <small>{node.id} · {machine.sector}</small>
+                  </div>
+                  <span className={`runtime-pill runtime-${statusState}`}>{statusState}</span>
+                </div>
+
+                <div className="node-ports">
+                  {machine.ports.map((port) => {
+                    const endpoint: PortEndpoint = { nodeId: node.id, portId: port.id };
+                    const isCompatible = activeSource
+                      ? arePortsCompatible(activeSource.endpoint, activeSource.direction, endpoint, port.direction).length > 0
+                      : false;
+                    const isSnapTarget =
+                      wireDrag?.hoveredTarget?.nodeId === node.id && wireDrag?.hoveredTarget?.portId === port.id;
+                    const isSelectedSource =
+                      (wireDrag?.source.nodeId === node.id && wireDrag?.source.portId === port.id) ||
+                      (connectionSource?.nodeId === node.id && connectionSource?.portId === port.id);
+                    const pinColor = wireColorForResource(port.accepts[0] ?? "");
+                    return (
+                      <button
+                        key={port.id}
+                        ref={setPortRef(node.id, port.id)}
+                        data-port-node={node.id}
+                        data-port-id={port.id}
+                        data-port-dir={port.direction}
+                        className={`node-port ${port.direction} ${isCompatible ? "port-compatible" : ""} ${isSnapTarget ? "port-snap-target" : ""} ${isSelectedSource ? "port-source-active" : ""}`}
+                        aria-label={`${port.direction === "output" ? "Output" : "Input"} ${port.accepts.join(", ")} from ${node.id}`}
+                        onPointerDown={(event) => handlePortPointerDown(event, endpoint, port.direction)}
+                        onClick={() => handlePortClick(endpoint, port.direction)}
+                        title={`${port.direction}: ${port.accepts.join(", ")} · ${port.ratePerSecond}/s (drag or click to connect)`}
+                      >
+                        {port.direction === "input" && <i className="port-handle" style={{ background: pinColor }} aria-hidden="true" />}
+                        <span>{port.direction === "output" ? "OUT" : "IN"}</span>
+                        <b className="port-label">{port.accepts.join(" / ")}</b>
+                        <em className="port-rate">{port.ratePerSecond}/s</em>
+                        {port.direction === "output" && <i className="port-handle" style={{ background: pinColor }} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                  {machine.ports.length === 0 && (
+                    <small className="no-ports">Support module — operates site-wide when powered.</small>
+                  )}
+                </div>
+
+                {activeRecipe && recipeDef && (
+                  <div className="node-progress">
+                    <div>
+                      <span>{recipeDef.name}</span>
+                      <b>{Math.round(progressPct)}%</b>
+                    </div>
+                    <div className="node-progress-track"><i style={{ width: `${progressPct}%` }} /></div>
+                  </div>
+                )}
+
+                <div className="node-stock-strip">
+                  <span>Stock <strong>{nodeStockTotal.toFixed(1)}</strong></span>
+                  {nodeCycles > 0 && <span>Cycles <strong>{nodeCycles}</strong></span>}
+                  {Object.entries(nodeInventory).slice(0, 2).map(([resId, amt]) => (
+                    <span key={resId} className="node-stock-item">{resId.replaceAll("_", " ")} {amt.toFixed(1)}</span>
+                  ))}
+                </div>
+
+                <div className="graph-node-footer">
+                  <span>{machine.powerDemandMw} MW · ₡{machine.buildCost.toLocaleString("en-US")}</span>
+                  <div>
+                    <button onClick={() => onSelectNode(node.id)}>Inspect</button>
+                    <button onClick={() => onToggleEnabled(node.id)}>{node.enabled ? "Pause" : "Resume"}</button>
+                    <button
+                      className="danger-action"
+                      onClick={() => {
+                        onDeleteNode(node.id);
+                        if (selectedNodeId === node.id) onSelectNode(null);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+
+          {placedMachines.length === 0 && (
+            <div className="canvas-empty">
+              <div className="empty-grid-icon"><span>＋</span></div>
+              <h1>Build your first production node.</h1>
+              <p>Click Add Node below to place machines, then drag wires between compatible resource ports.</p>
+              <button className="primary-button large" onClick={() => onSetLibraryOpen(true)}>
+                Open machine library <span>→</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
+      {/* Bottom-Left Floating Canvas Toolbar (Upload Labs style) */}
+      <div className="hud-bottom-left" aria-label="Canvas zoom controls">
+        <button
+          className={`hud-tool-btn ${simulationRunning ? "active-green" : "active-amber"}`}
+          onClick={onToggleSimulation}
+          aria-label={simulationRunning ? "Pause simulation" : "Run simulation"}
+          title={simulationRunning ? "Pause simulation" : "Run simulation"}
+        >
+          {simulationRunning ? "Ⅱ" : "▶"}
+        </button>
+        <button className="hud-tool-btn" onClick={() => setZoom((v) => Math.max(0.45, Number((v - 0.1).toFixed(2))))} aria-label="Zoom out" title="Zoom out">−</button>
+        <span className="hud-zoom-readout">{Math.round(zoom * 100)}%</span>
+        <button className="hud-tool-btn" onClick={() => setZoom((v) => Math.min(1.6, Number((v + 0.1).toFixed(2))))} aria-label="Zoom in" title="Zoom in">＋</button>
+        <button className="hud-tool-btn" onClick={() => { setZoom(1); setPan({ x: 80, y: 96 }); }} aria-label="Reset canvas view" title="Reset canvas view">◎</button>
+      </div>
+
+      {/* Bottom-Center Floating Add Node Dock Button (Upload Labs style) */}
+      <div className="hud-bottom-center">
+        <button
+          className={`hud-add-node-btn ${libraryOpen ? "open" : ""}`}
+          onClick={() => onSetLibraryOpen(!libraryOpen)}
+          aria-label="Toggle machine library"
+          title="Add Node"
+        >
+          <span className="hud-add-icon" aria-hidden="true">＋</span>
+          <span>Add Node</span>
+        </button>
+      </div>
+
+      {/* Bottom-Right Floating Coordinates & Inspector Toggle */}
+      <div className="hud-bottom-right">
+        <span
+          className="hud-coord-pill"
+          title={`${totals.active} active · ${totals.totalProduced.toFixed(1)} produced · ${totals.storedUnits.toFixed(1)} stored`}
+        >
+          {placedMachines.length} / 500 · {factoryEdges.length}w · {powerRuntimeState.totalGenerationMw.toFixed(1)}/{totals.powerDemand.toFixed(1)} MW
+        </span>
+        {selectedNode && (
+          <button className="hud-tool-btn active-amber" onClick={() => onSelectNode(null)} title="Close inspector">
+            ✕
+          </button>
+        )}
+      </div>
+
+      {/* Centered Bottom "Add Node" Modal Drawer (Upload Labs Screenshot 2 style) */}
+      {libraryOpen && (
+        <section className="add-node-modal" role="dialog" aria-label="Add Node">
+          <div className="add-node-header">
+            <div className="add-node-title">
+              <span className="add-node-badge" aria-hidden="true">＋</span>
+              <h2>Add Node</h2>
+            </div>
+            <button className="icon-button" onClick={() => onSetLibraryOpen(false)} aria-label="Close machine library">×</button>
+          </div>
+
+          <div className="add-node-controls">
+            <input
+              type="search"
+              className="add-node-search"
+              placeholder="Search"
+              aria-label="Filter machine library"
+              value={libraryQuery}
+              onChange={(event) => setLibraryQuery(event.target.value)}
+            />
+            <div className="add-node-view-toggle">
+              <button
+                className={libraryView === "grid" ? "active" : ""}
+                onClick={() => setLibraryView("grid")}
+                aria-label="Grid view"
+                title="Grid view"
+              >
+                ⊞
+              </button>
+              <button
+                className={libraryView === "list" ? "active" : ""}
+                onClick={() => setLibraryView("list")}
+                aria-label="List view"
+                title="List view"
+              >
+                ☰
+              </button>
+            </div>
+            <span className="add-node-counter">{placedMachines.length}/500</span>
+          </div>
+
+          <div className="add-node-body" aria-label="Available machine catalogue">
+            <div className={`add-node-grid ${libraryView === "list" ? "list-layout" : ""}`}>
+              {visibleCatalogue.map((machine) => {
+                const isPreviewed = previewMachine?.id === machine.id;
+                return (
+                  <div className={`add-node-item ${isPreviewed ? "selected" : ""}`} key={machine.id}>
+                    <button
+                      type="button"
+                      className="add-node-select"
+                      onClick={() => setPreviewMachineId(machine.id)}
+                    >
+                      <span className="add-node-item-icon" aria-hidden="true">{SECTOR_ICON[machine.sector] ?? "⚙"}</span>
+                      <span className="add-node-item-name">{machine.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="add-node-quick-build"
+                      aria-label={`Build ${machine.name}`}
+                      title={`Build ${machine.name}`}
+                      onClick={() => buildMachine(machine.id)}
+                    >
+                      ＋
+                    </button>
+                  </div>
+                );
+              })}
+              {visibleCatalogue.length === 0 && (
+                <p className="add-node-empty">No machines match your filter.</p>
+              )}
+            </div>
+
+            {previewMachine && (
+              <aside className="add-node-preview">
+                <div className="add-node-preview-head">
+                  <span className="add-node-preview-icon" aria-hidden="true">{SECTOR_ICON[previewMachine.sector] ?? "⚙"}</span>
+                  <div>
+                    <strong>{previewMachine.name}</strong>
+                    <small>{previewMachine.sector} · Level {String(previewMachine.unlockLevel).padStart(2, "0")}</small>
+                  </div>
+                </div>
+                <p className="add-node-preview-desc">{previewMachine.description}</p>
+                <div className="add-node-preview-stats">
+                  <div><span>Cost</span><strong>₡{previewMachine.buildCost.toLocaleString("en-US")}</strong></div>
+                  <div><span>Power</span><strong>{previewMachine.powerDemandMw} MW</strong></div>
+                  <div><span>Ports</span><strong>{previewMachine.ports.filter((p) => p.direction === "input").length} IN / {previewMachine.ports.filter((p) => p.direction === "output").length} OUT</strong></div>
+                  <div><span>Total</span><strong>{productionCatalogue.length} machines</strong></div>
+                </div>
+                <button
+                  type="button"
+                  className="add-node-build-cta"
+                  onClick={() => buildMachine(previewMachine.id)}
+                >
+                  ＋ Place {previewMachine.name}
+                </button>
+              </aside>
+            )}
+          </div>
+
+          <div className="add-node-tabs" role="tablist" aria-label="Machine categories">
+            {CATEGORIES.map((category) => (
+              <button
+                key={category.id}
+                role="tab"
+                aria-selected={libraryCategory === category.id}
+                className={libraryCategory === category.id ? "active" : ""}
+                onClick={() => setLibraryCategory(category.id)}
+                title={category.label}
+              >
+                <span aria-hidden="true">{category.icon}</span>
+                <small>{category.label}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Right Contextual Node Inspector */}
       {selectedNode && selectedMachine && (
         <aside className="machine-inspector" aria-label="Machine inspector">
           <div className="inspector-heading">

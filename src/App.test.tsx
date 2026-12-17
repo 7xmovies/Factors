@@ -47,14 +47,15 @@ describe("NODEWORKS graph workspace", () => {
   it("installs power generators inside the Power House, not on the factory canvas", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
-    expect(screen.getByRole("heading", { name: "Power House" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Install Solar Array/ }));
+    expect(screen.getByLabelText("Power House node canvas")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open power equipment picker" }));
+    fireEvent.click(screen.getByRole("button", { name: "Install Solar Array" }));
     expect(screen.getAllByText("Solar Array").length).toBeGreaterThan(0);
-    expect(screen.getByText("node-1 · Enabled")).toBeInTheDocument();
-    expect(screen.getByText("External grid")).toBeInTheDocument();
-    expect(screen.getByText("Electricity account")).toBeInTheDocument();
-    expect(screen.getAllByText("10,000.00").length).toBeGreaterThan(0);
-    expect(screen.getByText(/No electricity transactions yet/)).toBeInTheDocument();
+    expect(screen.getByText("node-1 · 2 MW")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Toggle grid and treasury drawer" }));
+    expect(screen.getByText("Grid & Treasury")).toBeInTheDocument();
+    expect(screen.getByText("Electricity ledger")).toBeInTheDocument();
+    expect(screen.getByText(/No electricity settlements recorded yet/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Factory$/ }));
     expect(screen.queryByText("Solar Array")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Build your first production node." })).toBeInTheDocument();
@@ -63,22 +64,24 @@ describe("NODEWORKS graph workspace", () => {
   it("connects power equipment through the Power Bus to the Factory Grid", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Install Solar Array/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Open power equipment picker" }));
+    fireEvent.click(screen.getByRole("button", { name: "Install Solar Array" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect output from Solar Array" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect input on Power Bus" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect output from Power Bus" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect input on Factory Grid" }));
-    expect(screen.getByText("1 / 1 CONNECTED")).toBeInTheDocument();
-    expect(screen.getByText("2 connections")).toBeInTheDocument();
+    expect(screen.getByText("2.0 MW · 1/1")).toBeInTheDocument();
+    expect(screen.getByText("2.0 MW gen · LINKED")).toBeInTheDocument();
   });
 
   it("auto-wires Power House nodes and displays installed capacity totals", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Install Solar Array/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Auto-wire grid" }));
-    expect(screen.getByText("1 / 1 CONNECTED")).toBeInTheDocument();
-    expect(screen.getByText("2.0 MW")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open power equipment picker" }));
+    fireEvent.click(screen.getByRole("button", { name: "Install Solar Array" }));
+    fireEvent.click(screen.getByRole("button", { name: /Auto-wire grid/ }));
+    expect(screen.getByText("2.0 MW · 1/1")).toBeInTheDocument();
+    expect(screen.getByText("2.0 MW gen · LINKED")).toBeInTheDocument();
   });
 
   it("allows disconnecting an edge directly from the Factory canvas", () => {

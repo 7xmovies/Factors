@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, WheelEvent } from "react";
 import { machines, recipes } from "./content";
 import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
+import { createSimulationState } from "./simulation/types";
+import { tickSimulation } from "./simulation/engine";
 
 type Screen = "factory" | "power" | "management";
 
@@ -14,6 +16,8 @@ const navigation: { id: Screen; label: string; icon: string }[] = [
 
 function App() {
   const [screen, setScreen] = useState<Screen>("factory");
+  const [simulationRunning, setSimulationRunning] = useState(false);
+  const [simulation, setSimulation] = useState(createSimulationState);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
@@ -30,6 +34,13 @@ function App() {
   const toggleEnabled = useGraphStore((state) => state.toggleEnabled);
   const moveNode = useGraphStore((state) => state.move);
   const clearError = useGraphStore((state) => state.clearError);
+  useEffect(() => {
+    if (!simulationRunning) return;
+    const timer = window.setInterval(() => {
+      setSimulation((current) => tickSimulation(graph, current, 0.25));
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [graph, simulationRunning]);
   const currentTitle = navigation.find((item) => item.id === screen)?.label ?? "Factory";
   const placedMachines = graph.nodes.map((node) => ({
     node,
@@ -123,7 +134,7 @@ function App() {
           <div className="status-item balance"><span className="status-icon">₡</span><span><small>BALANCE</small><strong>10,000</strong></span></div>
           <div className="status-item"><span className="status-icon power-icon">ϟ</span><span><small>INSTALLED NODES</small><strong>{graph.nodes.length}</strong></span></div>
           <div className="status-item generation"><span className="status-icon">⌁</span><span><small>CONNECTIONS</small><strong>{graph.edges.length}</strong></span></div>
-          <span className="preview-label">GRAPH MODE</span>
+          <span className={`preview-label ${simulationRunning ? "simulation-live" : ""}`}>{simulationRunning ? "SIMULATION RUNNING" : "SIMULATION PAUSED"}</span>
         </div>
         <button className="mobile-menu" onClick={() => setLibraryOpen((open) => !open)} aria-label="Toggle machine library">☰</button>
       </header>
@@ -174,6 +185,7 @@ function App() {
                   <button onClick={() => setZoom((value) => Math.min(1.6, Number((value + 0.1).toFixed(2))))} aria-label="Zoom in">＋</button>
                   <button onClick={() => { setZoom(1); setPan({ x: 32, y: 32 }); }} aria-label="Reset canvas view">Reset</button>
                 </div>
+                <button className={`simulation-button ${simulationRunning ? "running" : ""}`} onClick={() => setSimulationRunning((running) => !running)} aria-label={simulationRunning ? "Pause simulation" : "Run simulation"}>{simulationRunning ? "Ⅱ Pause" : "▶ Run"}</button>
                 <button className="primary-button" onClick={() => setLibraryOpen((open) => !open)}><span>＋</span> Machine library</button>
               </div>
             </div>
@@ -197,7 +209,7 @@ function App() {
               </svg>
               {placedMachines.map(({ node, machine }) => machine && (
                 <article className={`graph-node ${node.enabled ? "" : "paused"} ${selectedNodeId === node.id ? "selected" : ""}`} key={node.id} style={{ left: node.x, top: node.y }}>
-                  <div className="graph-node-heading" onPointerDown={(event) => handleNodePointerDown(event, node)} onPointerMove={handleNodePointerMove} onPointerUp={handleNodePointerUp} onPointerCancel={handleNodePointerUp}><span className="node-status" /><div><strong>{machine.name}</strong><small>{node.id} · {machine.sector}</small></div></div>
+                  <div className="graph-node-heading" onPointerDown={(event) => handleNodePointerDown(event, node)} onPointerMove={handleNodePointerMove} onPointerUp={handleNodePointerUp} onPointerCancel={handleNodePointerUp}><span className="node-status" /><div><strong>{machine.name}</strong><small>{node.id} · {machine.sector}</small></div><span className={`runtime-pill runtime-${simulation.machineStatus[node.id]?.state ?? "idle"}`}>{simulation.machineStatus[node.id]?.state ?? "idle"}</span></div>
                   <div className="node-ports">
                     {machine.ports.map((port) => (
                       <button key={port.id} className={`node-port ${port.direction}`}
@@ -221,7 +233,7 @@ function App() {
                   <h1>Build your first production node.</h1>
                   <p>Place machines, connect compatible resource ports and start designing your industrial network.</p>
                   <button className="primary-button large" onClick={() => setLibraryOpen(true)}>Open machine library <span>→</span></button>
-                  <small>GRAPH ENGINE · PRODUCTION SIMULATION NOT CONNECTED</small>
+                  <small>GRAPH ENGINE · PRODUCTION SIMULATION READY</small>
                 </div>
               )}
               <div className="canvas-coordinates">PLOT A-01 <span>·</span> {graph.nodes.length} NODES <span>·</span> {graph.edges.length} EDGES</div>
@@ -234,13 +246,21 @@ function App() {
                 <div><small className="eyebrow">NODE INSPECTOR</small><h2>{selectedMachine.name}</h2><span>{selectedNode.id} · {selectedMachine.sector}</span></div>
                 <button className="icon-button" onClick={() => setSelectedNodeId(null)} aria-label="Close machine inspector">×</button>
               </div>
-              <div className="inspector-status"><span className={selectedNode.enabled ? "status-enabled" : "status-paused"} />{selectedNode.enabled ? "Operating state: enabled" : "Operating state: paused"}</div>
+              <div className="inspector-status"><span className={selectedNode.enabled ? "status-enabled" : "status-paused"} />{selectedNode.enabled ? `Runtime: ${simulation.machineStatus[selectedNode.id]?.state ?? "idle"}` : "Operating state: paused"}</div>
               <div className="inspector-metrics">
                 <div><small>POWER DEMAND</small><strong>{selectedMachine.powerDemandMw} MW</strong></div>
                 <div><small>MAINTENANCE</small><strong>₡{selectedMachine.maintenancePerMinute.toLocaleString("en-US")}/min</strong></div>
                 <div><small>BUILD COST</small><strong>₡{selectedMachine.buildCost.toLocaleString("en-US")}</strong></div>
                 <div><small>UNLOCK LEVEL</small><strong>{selectedMachine.unlockLevel}</strong></div>
               </div>
+              <section className="inspector-section">
+                <h3>Local inventory <span>{Object.keys(simulation.inventory[selectedNode.id] ?? {}).length} types</span></h3>
+                {Object.entries(simulation.inventory[selectedNode.id] ?? {}).length ? Object.entries(simulation.inventory[selectedNode.id] ?? {}).map(([resourceId, amount]) => <div className="inventory-row" key={resourceId}><strong>{resourceId.replaceAll("_", " ")}</strong><span>{amount.toFixed(2)}</span></div>) : <p className="inspector-empty">No stored resources yet. Run the simulation to begin production.</p>}
+              </section>
+              <section className="inspector-section">
+                <h3>Production record <span>{simulation.cyclesCompleted[selectedNode.id] ?? 0} cycles</span></h3>
+                <p className="inspector-empty">Elapsed factory time: {simulation.elapsedSeconds.toFixed(1)} seconds</p>
+              </section>
               <section className="inspector-section">
                 <h3>Resource ports <span>{selectedMachine.ports.length}</span></h3>
                 {selectedMachine.ports.length ? selectedMachine.ports.map((port) => {

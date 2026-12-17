@@ -139,3 +139,47 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .machine-card p { margin: 7px 0 9px; color: var(--muted); font-size: 9px; line-height: 1.5; }
 .machine-meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .machine-meta span { padding: 4px 5px; border: 1px solid #303d32; border-radius: 4px; color: #aeb9ad; font-size: 8px; font-variant-numeric: tabular-nums; }
+
+
+/* Phase 3 — interactive typed node graph */
+.mobile-menu { border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--green); padding: 8px 10px; cursor: pointer; }
+.build-machine-button { width: 100%; margin-top: 9px; padding: 8px 9px; border: 1px solid #4b6940; border-radius: 5px; background: #263a23; color: #d8edc7; font-size: 10px; font-weight: 650; cursor: pointer; text-align: left; }
+.build-machine-button:hover { background: #31492b; }
+.graph-canvas { overflow: auto; min-height: 520px; }
+.graph-edges { position: absolute; inset: 0; width: 1800px; height: 1400px; overflow: visible; pointer-events: none; z-index: 1; }
+.graph-edges path { fill: none; stroke: #9bc96b; stroke-width: 2.5; stroke-dasharray: 7 5; filter: drop-shadow(0 0 4px #9bc96b55); }
+.graph-edges text { fill: #b5d68d; font-size: 10px; paint-order: stroke; stroke: #111713; stroke-width: 4px; stroke-linejoin: round; }
+.graph-node { position: absolute; z-index: 2; width: 224px; border: 1px solid #526747; border-radius: 9px; background: #19221b; box-shadow: 0 12px 28px #0007; overflow: hidden; }
+.graph-node.paused { border-color: #755f3c; opacity: .72; }
+.graph-node-heading { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-bottom: 1px solid var(--line); background: #202c21; }
+.node-status { width: 8px; height: 8px; margin-top: 4px; flex: 0 0 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px #a4d36b88; }
+.graph-node.paused .node-status { background: #d6a35b; box-shadow: none; }
+.graph-node-heading div { min-width: 0; display: grid; gap: 4px; }
+.graph-node-heading strong { color: #e7efe2; font-size: 11px; line-height: 1.35; }
+.graph-node-heading small { color: #89958b; font-size: 8px; text-transform: uppercase; letter-spacing: .1em; }
+.node-ports { padding: 9px; display: grid; gap: 6px; }
+.node-port { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 30px; padding: 6px 7px; border: 1px solid #344238; border-radius: 5px; background: #151c17; color: #bdc9bc; font-size: 9px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.node-port span { flex: 0 0 27px; color: var(--green); font-size: 8px; font-weight: 800; letter-spacing: .08em; }
+.node-port.input span { color: #83b8d5; }
+.node-port:hover { border-color: var(--green); background: #243126; }
+.no-ports { color: var(--muted); font-size: 9px; line-height: 1.5; }
+.graph-node-footer { padding: 8px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border-top: 1px solid var(--line); color: #8e9a8e; font-size: 8px; }
+.graph-node-footer div { display: flex; gap: 5px; }
+.graph-node-footer button { padding: 5px 7px; border: 1px solid #3a4a3d; border-radius: 4px; background: #202a22; color: #c5d2c2; font-size: 8px; cursor: pointer; }
+.graph-node-footer button:hover { border-color: var(--green); }
+.graph-node-footer .danger-action { color: #e3a5a0; border-color: #65413e; }
+.graph-alert, .connection-hint { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; font-size: 10px; }
+.graph-alert { border-bottom: 1px solid #69413d; background: #2b1d1b; color: #f0b5ad; }
+.connection-hint { border-bottom: 1px solid #526747; background: #1e2a1d; color: #cce6b7; }
+.graph-alert button, .connection-hint button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 11px; }
+.shared-node-list { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.shared-node-list h2 { margin: 0 0 12px; font-size: 13px; }
+.shared-node-list p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.shared-node-list div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 11px; }
+.shared-node-list div span { color: var(--muted); font-size: 9px; }
+@media (max-width: 700px) {
+  .mobile-menu { display: inline-flex; }
+  .graph-canvas { min-height: calc(100dvh - 196px); }
+  .graph-node { width: 214px; }
+  .graph-edges { width: 1800px; height: 1400px; }
+}

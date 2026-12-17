@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";\nimport type { PointerEvent } from "react";
+import { useRef, useState } from "react";
+import type { PointerEvent } from "react";
 import { machines } from "./content";
 import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
@@ -14,13 +15,16 @@ const navigation: { id: Screen; label: string; icon: string }[] = [
 function App() {
   const [screen, setScreen] = useState<Screen>("factory");
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);\n  const [pendingConnection, setPendingConnection] = useState<{ source: PortEndpoint; target: PortEndpoint; resources: string[] } | null>(null);\n  const dragRef = useRef<{ nodeId: string; pointerId: number; startX: number; startY: number; nodeX: number; nodeY: number } | null>(null);
+  const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
+  const [pendingConnection, setPendingConnection] = useState<{ source: PortEndpoint; target: PortEndpoint; resources: string[] } | null>(null);
+  const dragRef = useRef<{ nodeId: string; pointerId: number; startX: number; startY: number; nodeX: number; nodeY: number } | null>(null);
   const graph = useGraphStore((state) => state.graph);
   const lastError = useGraphStore((state) => state.lastError);
   const addMachine = useGraphStore((state) => state.addMachine);
   const connect = useGraphStore((state) => state.connect);
   const deleteNode = useGraphStore((state) => state.deleteNode);
-  const toggleEnabled = useGraphStore((state) => state.toggleEnabled);\n  const moveNode = useGraphStore((state) => state.move);
+  const toggleEnabled = useGraphStore((state) => state.toggleEnabled);
+  const moveNode = useGraphStore((state) => state.move);
   const clearError = useGraphStore((state) => state.clearError);
   const currentTitle = navigation.find((item) => item.id === screen)?.label ?? "Factory";
   const placedMachines = graph.nodes.map((node) => ({

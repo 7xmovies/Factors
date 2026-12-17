@@ -16,7 +16,12 @@ describe("progression and economy content", () => {
     expect(validateProgression(invalid, [], machines, progression, economy, resources.map((resource) => resource.id)).some((issue) => issue.code === "unknown-technology")).toBe(true);
   });
 
-  it("detects dependency cycles", () => {\n    const cyclic = technologies.slice(0, 2).map((technology) => ({ ...technology, prerequisites: technology.id === technologies[0].id ? [technologies[1].id] : [technologies[0].id] }));\n    expect(validateProgression(cyclic, [], machines, progression, economy).some((issue) => issue.code === "dependency-cycle")).toBe(true);\n  });\n\n  it("rejects non-increasing level thresholds", () => {
+  it("detects dependency cycles", () => {
+    const cyclic = technologies.slice(0, 2).map((technology) => ({ ...technology, prerequisites: technology.id === technologies[0].id ? [technologies[1].id] : [technologies[0].id] }));
+    expect(validateProgression(cyclic, [], machines, progression, economy, resources.map((resource) => resource.id)).some((issue) => issue.code === "dependency-cycle")).toBe(true);
+  });
+
+  it("rejects non-increasing level thresholds", () => {
     const invalid = { ...progression, levels: progression.levels.map((level, index) => index === 2 ? { ...level, experienceRequired: 1 } : level) };
     expect(validateProgression(technologies, missions, machines, invalid, economy, resources.map((resource) => resource.id)).some((issue) => issue.code === "invalid-level-sequence")).toBe(true);
   });

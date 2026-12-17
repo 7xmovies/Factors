@@ -108,7 +108,6 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   }
   const availablePowerByGrid=new Map<string,number>();
   for(const [grid,generation] of generationByGrid){const loss=Math.min(0.25,gridLoss.get(grid)??0);const capacity=gridCapacity.get(grid)??0;availablePowerByGrid.set(grid,Math.min(generation*(1-loss),capacity));}
-  let availablePower=0;
   const batteries=nodes.filter(node=>node.kind==="battery"&&node.enabled)
     .sort((a,b)=>Number(b.settings.dispatchPriority??b.settings.priority??5)-Number(a.settings.dispatchPriority??a.settings.priority??5));
   const batteryDischarge=(required:number,grid:string)=>{

@@ -1,5 +1,5 @@
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #e9eee8;
   background: #101411;
   font-synthesis: none;
@@ -12,6 +12,7 @@
   --muted: #89958b;
   --green: #a4d36b;
   --green-dark: #253820;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
@@ -493,3 +494,106 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
  .power-node-library { grid-template-columns: 1fr; }
  .power-connection-row { gap: 6px; }
 }
+
+/* Phase 7 — drag-to-connect wires, node-based Power House, and comprehensive totals */
+.status-item strong, .metric-card strong, .totals-table td:not(:first-child), .totals-table tfoot td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.live-dot.paused { background: #778379; box-shadow: none; }
+
+.library-search { display: block; margin-bottom: 4px; }
+.library-search input { width: 100%; min-height: 34px; padding: 7px 10px; border: 1px solid #303d32; border-radius: 6px; background: #101612; color: #e5eee1; font: inherit; font-size: 11px; outline: none; }
+.library-search input:focus { border-color: var(--green); }
+
+.factory-totals-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 22px; border-bottom: 1px solid var(--line); background: #131915; color: #9aa79c; font-size: 10px; }
+.factory-totals-bar strong { color: #e2ede0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.totals-power-alert { margin-left: auto; padding: 4px 9px; border: 1px solid #795d3d; border-radius: 4px; background: #35291d; color: #ecc182; font-size: 9px; font-weight: 600; cursor: pointer; }
+.totals-power-alert:hover { background: #463524; }
+
+.graph-node { width: 240px; }
+.node-port { position: relative; touch-action: none; user-select: none; justify-content: flex-start; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
+.node-port .port-label { flex: 1; font-weight: 500; min-width: 0; }
+.port-handle { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--green); border: 1.5px solid #151c17; box-shadow: 0 0 0 1px #6a8d4d; }
+.node-port.input .port-handle { background: #83b8d5; box-shadow: 0 0 0 1px #4f7b94; }
+.node-port.port-compatible { border-color: #82b561; background: #1e2d1f; box-shadow: 0 0 0 1px #82b56155; }
+.node-port.port-snap-target, .power-port.port-snap-target { border-color: #c5ee8f; background: #2e4727; box-shadow: 0 0 0 2px #a4d36b88; }
+.node-port.port-source-active { border-color: #b4df82; background: #283b25; }
+
+.graph-edges path { fill: none; stroke: #84b65c; stroke-width: 2.5; stroke-dasharray: none; filter: drop-shadow(0 0 4px #84b65c44); transition: stroke .15s ease; }
+.graph-edges g.edge-flowing path { stroke: #b4e47d; stroke-dasharray: 8 6; animation: wireFlow 1s linear infinite; }
+.edge-endpoint { fill: #a4d36b; stroke: #111713; stroke-width: 1.5; }
+.wire-preview path { fill: none; stroke: #d7f5a6; stroke-width: 2.5; stroke-dasharray: 6 4; filter: drop-shadow(0 0 6px #a4d36b88); }
+.wire-preview circle { fill: #d7f5a6; }
+
+@keyframes wireFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+.edge-chip { position: absolute; z-index: 3; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; border: 1px solid #48623d; border-radius: 5px; background: #151e17ee; color: #cce5b7; font-size: 9px; white-space: nowrap; box-shadow: 0 4px 12px #0006; }
+.edge-chip button { border: 0; background: transparent; color: #e3a5a0; font-size: 12px; line-height: 1; padding: 0 2px; cursor: pointer; }
+.edge-chip button:hover { color: #ffcac5; }
+
+.node-progress { padding: 7px 10px 2px; display: grid; gap: 4px; }
+.node-progress > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; color: #b8ccb3; }
+.node-progress b { color: var(--green); font-family: var(--mono); }
+.node-progress-track { height: 4px; border-radius: 4px; background: #263128; overflow: hidden; }
+.node-progress-track i { display: block; height: 100%; background: var(--green); transition: width .2s linear; }
+
+.node-stock-strip { padding: 6px 10px; border-top: 1px solid #242f26; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 9px; color: var(--muted); }
+.node-stock-strip strong { color: #dcead7; font-family: var(--mono); }
+.node-stock-item { color: #9ec488; text-transform: capitalize; }
+
+.inspector-connection-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inspector-connection-row button { border: 1px solid #65413e; border-radius: 4px; background: #2b1d1b; color: #e3a5a0; font-size: 9px; padding: 4px 8px; cursor: pointer; }
+
+/* Node-based Power House canvas */
+.power-toolbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.power-totals-bar { border: 1px solid var(--line); border-radius: 7px; margin-bottom: 12px; padding: 9px 12px; }
+.power-graph-canvas { position: relative; height: 520px; min-height: 460px; overflow: hidden; touch-action: none; cursor: grab; padding: 0; }
+.power-graph-canvas:active { cursor: grabbing; }
+.power-canvas-node { position: absolute; z-index: 2; width: 224px; }
+.power-canvas-node.paused { opacity: .72; border-color: #755f3c; }
+.power-node-drag-handle { display: flex; flex-direction: column; gap: 5px; cursor: grab; touch-action: none; user-select: none; }
+.power-node-drag-handle:active { cursor: grabbing; }
+.power-port { touch-action: none; user-select: none; }
+.power-edges path { stroke: #6a8d4d; stroke-width: 2.5; }
+.power-edges .power-cable-energized path { stroke: #c5ee7f; stroke-dasharray: 8 6; animation: wireFlow 1s linear infinite; filter: drop-shadow(0 0 6px #a4d36b66); }
+.power-endpoint { fill: #c5ee7f; stroke: #101712; stroke-width: 1.5; }
+.power-wire-preview path { stroke: #f2e880; }
+.power-wire-preview circle { fill: #f2e880; }
+.power-edge-chip { border-color: #5b6d41; color: #e0edc4; }
+
+/* Market & Management totals */
+.market-summary-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.management-totals-panel { margin-top: 18px; padding: 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.management-totals-panel h2 { margin: 4px 0 0; font-size: 16px; }
+.totals-table-wrap { overflow-x: auto; margin-top: 12px; }
+.totals-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: right; }
+.totals-table th:first-child, .totals-table td:first-child { text-align: left; }
+.totals-table th { padding: 10px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.totals-table td { padding: 10px 8px; border-bottom: 1px solid #242f27; color: #d5e2d3; }
+.totals-table tfoot td { border-top: 1px solid #485b47; border-bottom: 0; color: var(--green); padding-top: 12px; }
+
+.mission-list { display: grid; gap: 10px; margin-top: 12px; }
+.mission-card { padding: 14px; border: 1px solid #2c382f; border-radius: 8px; background: #121914; display: grid; gap: 10px; }
+.mission-card.claimed { opacity: .72; border-color: #3f573d; }
+.mission-card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.mission-card-top strong { font-size: 13px; color: #e4ede1; }
+.mission-card-top p { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+.mission-reward { color: var(--green); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+.mission-progress-row { display: flex; align-items: center; gap: 12px; font-size: 10px; color: var(--muted); }
+.mission-track { flex: 1; height: 6px; border-radius: 6px; background: #263128; overflow: hidden; }
+.mission-track i { display: block; height: 100%; background: var(--green); }
+.mission-claim-button { padding: 6px 12px; border: 1px solid #5a7e4a; border-radius: 5px; background: #263a23; color: #d8edc7; font-size: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mission-claim-button:disabled { opacity: .45; cursor: not-allowed; border-color: #374438; background: #1a221b; color: var(--muted); }
+.mission-claimed-label { color: var(--green); font-size: 10px; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .market-summary-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status-item.totals-chip { display: none; }
+}
+@media (max-width: 640px) {
+  .market-summary-grid-4 { grid-template-columns: 1fr; }
+  .power-graph-canvas { height: 420px; }
+  .mission-progress-row { flex-wrap: wrap; }
+}
+

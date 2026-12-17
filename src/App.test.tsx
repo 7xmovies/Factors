@@ -55,7 +55,7 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByText("Electricity account")).toBeInTheDocument();
     expect(screen.getAllByText("10,000.00").length).toBeGreaterThan(0);
     expect(screen.getByText(/No electricity transactions yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Factory/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Factory$/ }));
     expect(screen.queryByText("Solar Array")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Build your first production node." })).toBeInTheDocument();
   });
@@ -72,11 +72,36 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByText("2 connections")).toBeInTheDocument();
   });
 
-  it("switches to Factory Management and reads shared graph totals", () => {
+  it("auto-wires Power House nodes and displays installed capacity totals", () => {
     render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Install Solar Array/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Auto-wire grid" }));
+    expect(screen.getByText("1 / 1 CONNECTED")).toBeInTheDocument();
+    expect(screen.getByText("2.0 MW")).toBeInTheDocument();
+  });
+
+  it("allows disconnecting an edge directly from the Factory canvas", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Smelter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Output iron_ore from node-1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Input iron_ore, copper_ore from node-2" }));
+    expect(useGraphStore.getState().graph.edges).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect iron_ore from node-1 to node-2" }));
+    expect(useGraphStore.getState().graph.edges).toHaveLength(0);
+  });
+
+  it("switches to Factory Management and reads shared graph and production totals", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
     fireEvent.click(screen.getByRole("button", { name: /Management/ }));
     expect(screen.getByRole("heading", { name: "Factory Management" })).toBeInTheDocument();
-    expect(screen.getAllByText("0", { selector: "strong" }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Production & inventory totals")).toBeInTheDocument();
+    expect(screen.getByText("Missions & progression")).toBeInTheDocument();
+    expect(screen.getByText("₡1,200")).toBeInTheDocument();
   });
   it("provides canvas zoom controls and resets the view", () => {
     render(<App />);
@@ -115,7 +140,7 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Deliver Iron Ore to selected machine" }));
     expect(screen.getByText(/Delivered 3.00 Iron Ore to Smelter/)).toBeInTheDocument();
     expect(screen.getByText(/Your central warehouse is empty/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Factory/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Factory$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
     expect(screen.getByText("iron ore")).toBeInTheDocument();
     expect(screen.getAllByText("3.00").length).toBeGreaterThan(0);

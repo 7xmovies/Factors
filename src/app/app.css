@@ -438,3 +438,12 @@ body:has(.node-library.library-open)::before { content:""; position:fixed; z-ind
  .powerhouse-add,.powerhouse-assets { padding:8px 10px 12px; }
  .powerhouse-add { grid-template-columns:1fr; }
 }
+
+/* Electrical distribution network */
+.workspace-focus .wire-layer .power-cable-wire { stroke:#36b9ef; stroke-width:4; stroke-dasharray:10 4; filter:drop-shadow(0 0 4px #36b9ef88); }
+.workspace-focus .wire-layer .material-wire { stroke:#e99a35; stroke-width:2.5; }
+.workspace-focus .machine-node:has(.input-port:first-child) .port-row.input-port:has(i) { cursor:crosshair; }
+.power-grid-legend { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:8px 12px; border:1px solid #2c3d52; border-radius:6px; color:#92a6c0; background:#111b2a; font-size:9px; }
+.power-grid-legend span { display:inline-flex; align-items:center; gap:6px; }
+.power-grid-legend i { display:inline-block; width:22px; border-top:3px dashed #36b9ef; }
+.power-grid-legend i.material { border-top:3px solid #e99a35; }

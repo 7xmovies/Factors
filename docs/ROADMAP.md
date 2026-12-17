@@ -49,3 +49,17 @@ Run economy simulations and exploit tests, profile large graphs and Android perf
 8. Keep the node canvas as the primary gameplay surface.
 9. Avoid UI-only placeholders without underlying systems.
 10. Update these documents whenever a design decision changes.
+
+## Design additions locked after Phase 0
+
+- Power House is the factory's central power management office, including grid imports, surplus exports, battery policies, dispatch priorities, and electricity accounting.
+- Factory Workspace keeps a compact live status HUD visible with current balance and power consumption; it must not become a permanently open inspector or obstruct the node canvas.
+- Factory land/buildable space is expandable through paid, progression-gated upgrades. Expansion preserves existing machine layouts and is separate from machine-level upgrades.
+
+Acceptance coverage must be included in the relevant implementation phases:
+- Phase 5: grid import/export safety, tariffs, automatic policies, reserve protection, and power transaction ledger.
+- Phase 6: live balance read model and correct settlement of electricity transactions and expansion purchases.
+- Phase 8: compact always-visible status HUD that works on mobile without covering the canvas; accessible Power House management screen.
+- Phase 7/10: expansion prerequisites and tier progression.
+- Phase 9: save/load of factory expansion tier and capacity.
+

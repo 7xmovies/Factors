@@ -10,13 +10,13 @@ describe("market trading", () => {
     const result = buyResource(createEconomyState(), "iron_ore", 10, 1);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.balanceMilliCredits).toBe(9_920_000);
+    expect(result.state.balanceMilliCredits).toBe(9_916_000);
     expect(result.state.warehouseInventory.iron_ore).toBe(10);
     expect(result.state.ledger[0]).toMatchObject({
       category: "market-purchase",
       resourceId: "iron_ore",
       quantity: 10,
-      amountMilliCredits: -80_000
+      amountMilliCredits: -84_000
     });
   });
 

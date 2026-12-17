@@ -16,13 +16,13 @@ describe("NODEWORKS foundation shell", () => {
 
   it("switches to the Power House view", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Power House" }));
+    fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
     expect(screen.getByRole("heading", { name: "Power House" })).toBeInTheDocument();
   });
 
   it("switches to Factory Management", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Management" }));
+    fireEvent.click(screen.getByRole("button", { name: /Management/ }));
     expect(screen.getByRole("heading", { name: "Factory Management" })).toBeInTheDocument();
   });
 });

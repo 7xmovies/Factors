@@ -6,7 +6,7 @@ export interface ResearchState {
 }
 
 export function createResearchState(): ResearchState {
-  return { points: 0, unlockedTechnologyIds: ["basic_industry"] };
+  return { points: 0, unlockedTechnologyIds: ["basic_industry", "solar_generation"] };
 }
 
 export function awardResearchPoints(state: ResearchState, amount: number): ResearchState {

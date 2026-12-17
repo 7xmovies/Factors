@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createEmptyGraph, placeMachine } from "../graph/engine";
 import { machines } from "../content";
 import { createEconomyState } from "./types";
-import { buyResource, getMarketPrice, getProtectedInventory, getSellableMachineInventory, sellResource } from "./market";
+import { buyResource, configureAutoSell, getMarketPrice, getProtectedInventory, getSellableMachineInventory, runAutomaticSales, sellResource, setAutoSellEnabled } from "./market";
 import { createSimulationState } from "../simulation/types";
 
 describe("market trading", () => {
@@ -94,5 +94,66 @@ describe("market trading", () => {
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
     expect(bought.state.balanceMilliCredits).toBeLessThan(initial.balanceMilliCredits);
+  });
+
+  it("keeps automatic selling disabled until the factory owner enables it", () => {
+    const initial = {
+      ...createEconomyState(),
+      warehouseInventory: { iron_ore: 20 }
+    };
+    const configured = configureAutoSell(initial, "iron_ore", { enabled: true, reserveQuantity: 5 });
+    const result = runAutomaticSales(configured, createEmptyGraph(), createSimulationState(), 1);
+    expect(result.state.warehouseInventory.iron_ore).toBe(20);
+    expect(result.state.ledger).toHaveLength(0);
+  });
+
+  it("sells warehouse surplus while retaining the configured reserve", () => {
+    const initial = {
+      ...createEconomyState(),
+      warehouseInventory: { iron_ore: 20 }
+    };
+    const configured = setAutoSellEnabled(configureAutoSell(initial, "iron_ore", {
+      enabled: true,
+      reserveQuantity: 5
+    }), true);
+    const result = runAutomaticSales(configured, createEmptyGraph(), createSimulationState(), 1);
+    expect(result.state.warehouseInventory.iron_ore).toBe(5);
+    expect(result.soldQuantities.iron_ore).toBe(15);
+    expect(result.state.ledger[0]).toMatchObject({
+      category: "market-sale",
+      resourceId: "iron_ore",
+      quantity: 15
+    });
+    expect(result.state.balanceMilliCredits).toBeGreaterThan(initial.balanceMilliCredits);
+  });
+
+  it("does not sell below the configured minimum price", () => {
+    const initial = {
+      ...createEconomyState(),
+      warehouseInventory: { iron_ore: 20 }
+    };
+    const configured = setAutoSellEnabled(configureAutoSell(initial, "iron_ore", {
+      enabled: true,
+      reserveQuantity: 0,
+      minimumPrice: 8
+    }), true);
+    const result = runAutomaticSales(configured, createEmptyGraph(), createSimulationState(), 1);
+    expect(result.state.warehouseInventory.iron_ore).toBe(20);
+    expect(result.state.ledger).toHaveLength(0);
+  });
+
+  it("protects complete active recipe inputs when automatically selling machine stock", () => {
+    const placed = placeMachine(createEmptyGraph(), machines.find((machine) => machine.id === "smelter")!, { x: 0, y: 0 });
+    if (!placed.ok) return;
+    const simulation = createSimulationState();
+    simulation.inventory["node-1"] = { iron_ore: 10, coal: 2 };
+    const configured = setAutoSellEnabled(configureAutoSell(createEconomyState(), "iron_ore", {
+      enabled: true,
+      reserveQuantity: 0
+    }), true);
+    const result = runAutomaticSales(configured, placed.value.graph, simulation, 1);
+    expect(result.soldQuantities.iron_ore).toBe(7);
+    expect(result.simulation.inventory["node-1"]?.iron_ore).toBe(3);
+    expect(result.state.ledger[0]?.category).toBe("market-sale");
   });
 });

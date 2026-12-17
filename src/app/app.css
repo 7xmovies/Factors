@@ -648,3 +648,45 @@ button:active { transform:translateY(1px); }
 @media(prefers-reduced-motion:reduce) {
  *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; }
 }
+
+
+/* Live simulation feedback, magnetic port snapping and machine telemetry */
+.workspace-focus .wire-layer .material-wire { stroke-dasharray:7 5; animation:material-cable-dash 1.4s linear infinite; }
+.workspace-focus .wire-layer .power-cable-wire { stroke-dasharray:13 7; animation:power-cable-dash 1.1s linear infinite; }
+.workspace-focus .wire-layer .material-flow-particle { fill:#ffd28a; stroke:#fff1d7; stroke-width:1.2; filter:drop-shadow(0 0 5px #f2a43c); }
+.workspace-focus .wire-layer .power-flow-particle { fill:#9ce8ff; stroke:#e3f8ff; stroke-width:1.1; filter:drop-shadow(0 0 7px #35bdf6); }
+.workspace-focus .wire-layer .port-snap-indicator { fill:#59d8a0; fill-opacity:.18; stroke:#74efb8; stroke-width:2; stroke-dasharray:3 3; filter:drop-shadow(0 0 7px #52e4a0); animation:port-snap-pulse .7s ease-in-out infinite alternate; }
+.workspace-focus .port-row.input-connect-target { color:#a9f0ce; background:#1b4a3a55; }
+.workspace-focus .port-row.input-connect-target i { border-color:#5be0a5; box-shadow:0 0 0 5px #5be0a522,0 0 12px #5be0a5; }
+.workspace-focus .port-row.port-pending i { border-color:#ffc36f; box-shadow:0 0 0 5px #ffc36f22,0 0 12px #ffc36f; }
+.workspace-focus .inspector-telemetry { display:flex; flex-direction:column; gap:9px; margin:12px 0; padding:11px; border:1px solid #304761; border-radius:9px; background:linear-gradient(145deg,#17283d,#111e2f); }
+.workspace-focus .telemetry-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:7px; border-bottom:1px solid #30445e; }
+.workspace-focus .telemetry-heading strong { color:#c8d9ed; font:700 8px 'DM Mono',monospace; letter-spacing:.8px; }
+.workspace-focus .telemetry-heading span { color:#829ab8; font:7px 'DM Mono',monospace; }
+.workspace-focus .telemetry-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.workspace-focus .telemetry-grid>div { display:flex; flex-direction:column; gap:5px; min-width:0; padding:9px; border:1px solid #2c4059; border-radius:6px; background:#0d1929; }
+.workspace-focus .telemetry-grid small { color:#8198b4; font:7px 'DM Mono',monospace; letter-spacing:.6px; }
+.workspace-focus .telemetry-grid strong { color:#e7f1fd; font:600 14px 'DM Mono',monospace; }
+.workspace-focus .telemetry-grid strong i { color:#80ccef; font-size:8px; font-style:normal; }
+.workspace-focus .telemetry-empty { margin:0; color:#91a5bf; font-size:9px; line-height:1.6; }
+.workspace-focus .telemetry-link { display:flex; align-items:center; gap:8px; min-width:0; padding:7px; border:1px solid #2c4059; border-radius:6px; background:#0e1a2a; }
+.workspace-focus .telemetry-link>span:nth-child(2) { display:flex; flex:1; flex-direction:column; min-width:0; gap:3px; }
+.workspace-focus .telemetry-link b { overflow:hidden; color:#b9cce2; font:700 7px 'DM Mono',monospace; text-overflow:ellipsis; white-space:nowrap; }
+.workspace-focus .telemetry-link small { overflow:hidden; color:#8096b2; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
+.workspace-focus .telemetry-link button { padding:5px 7px; border:1px solid #765044; border-radius:5px; color:#f0a28b; background:#321f22; font-size:7px; white-space:nowrap; }
+.workspace-focus .telemetry-power-dot,.workspace-focus .telemetry-material-dot { flex:0 0 8px; width:8px; height:8px; border-radius:50%; background:#4dc4f5; box-shadow:0 0 8px #4dc4f5; }
+.workspace-focus .telemetry-material-dot { background:#e9a24a; box-shadow:0 0 8px #e9a24a; }
+.workspace-focus .machine-node .node-state { transition:background .2s ease,color .2s ease; }
+.workspace-focus .machine-node:has(.runtime-running) { border-color:#3b8068; }
+.workspace-focus .machine-node:has(.runtime-no-power) { border-color:#a15a4a; box-shadow:0 0 0 1px #d16d4a33,0 12px 28px #02071199; }
+@keyframes material-cable-dash { to { stroke-dashoffset:-24; } }
+@keyframes power-cable-dash { to { stroke-dashoffset:-40; } }
+@keyframes port-snap-pulse { from { r:10px; opacity:.65; } to { r:16px; opacity:1; } }
+@media(max-width:760px) {
+ .workspace-focus .inspector-telemetry { margin:9px 0; padding:9px; }
+ .workspace-focus .telemetry-grid strong { font-size:12px; }
+ .workspace-focus .telemetry-link { gap:6px; padding:6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .workspace-focus .wire-layer .material-wire,.workspace-focus .wire-layer .power-cable-wire,.workspace-focus .wire-layer .port-snap-indicator { animation:none!important; }
+}

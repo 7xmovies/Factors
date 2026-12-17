@@ -23,6 +23,7 @@ export interface SimulationState {
 export interface SimulationOptions {
   storageCapacityPerResource?: number;
   availablePowerMw?: number;
+  poweredNodeIds?: string[];
 }
 
 export function createSimulationState(): SimulationState {

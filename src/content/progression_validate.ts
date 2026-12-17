@@ -43,7 +43,6 @@ export function validateProgression(
   const issues: ProgressionIssue[] = [];
   const techIds = new Set<string>();
   const missionIds = new Set<string>();
-  const machineIds = new Set(machines.map((machine) => machine.id));
   const resourceIdSet = new Set(resourceIds);
   const checkUnique = (id: string, path: string, set: Set<string>) => {
     if (!id || set.has(id)) issues.push({ code: "duplicate-id", path, message: `Missing or duplicate ID "${id}".` });

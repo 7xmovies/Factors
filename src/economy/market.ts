@@ -46,7 +46,7 @@ export function buyResource(previous: EconomyState, resourceId: string, quantity
   const resource = resources.find((item) => item.id === resourceId);
   if (!resource || !resource.canBuy) return { ok: false, state: previous, error: "This resource is not available for purchase." };
   if (!validQuantity(quantity)) return { ok: false, state: previous, error: "Enter a valid quantity greater than zero." };
-  const unitPrice = getMarketPrice(previous, resourceId);
+  const unitPrice = getMarketBuyPrice(previous, resourceId);
   const totalMilli = Math.round(unitPrice * quantity * 1000);
   if (totalMilli <= 0) return { ok: false, state: previous, error: "The purchase total is too small." };
   if (totalMilli > previous.balanceMilliCredits) return { ok: false, state: previous, error: "Insufficient credits. Reduce the quantity or sell stock first." };
@@ -106,7 +106,7 @@ export function sellResource(
   if (!resource || !resource.canSell) return { ok: false, state: previous, error: "This resource cannot be sold." };
   if (!validQuantity(quantity)) return { ok: false, state: previous, error: "Enter a valid quantity greater than zero." };
   if (quantity > availableQuantity + 1e-9) return { ok: false, state: previous, error: "Not enough sellable stock. Recipe inputs are protected." };
-  const unitPrice = getMarketPrice(previous, resourceId);
+  const unitPrice = getMarketSellPrice(previous, resourceId);
   const totalMilli = Math.round(unitPrice * quantity * 1000);
   if (totalMilli <= 0) return { ok: false, state: previous, error: "The sale total is too small." };
 

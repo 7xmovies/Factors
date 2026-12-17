@@ -15,8 +15,9 @@ function machineDemand(nodeId: string, machineId: string, simulation: Simulation
   const machine = machineById.get(machineId);
   if (!machine) return 0;
   const activeRecipeId = simulation.activeRecipes[nodeId]?.recipeId;
-  const recipeDemand = activeRecipeId ? recipeById.get(activeRecipeId)?.powerDemandMw ?? 0 : 0;
-  return Math.max(machine.powerDemandMw, recipeDemand);
+  const activeDemand = activeRecipeId ? recipeById.get(activeRecipeId)?.powerDemandMw ?? 0 : 0;
+  const maximumRecipeDemand = machine.recipeIds.reduce((maximum, recipeId) => Math.max(maximum, recipeById.get(recipeId)?.powerDemandMw ?? 0), 0);
+  return Math.max(machine.powerDemandMw, activeDemand, maximumRecipeDemand);
 }
 
 export function dispatchPower(

@@ -43,6 +43,7 @@ function accepts(kind:MachineKind,portId:string,resourceId:string){return kind==
 function outputResource(node:RuntimeNode):string|undefined{
   if(node.kind==="mine")return String(node.settings.resourceId??"iron_ore");
   if(node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler")return recipeFor(node)?.output;
+  if(node.kind==="storage"){const preferred=String(node.settings.outputResource??"");if(preferred&&(node.inventory[preferred]??0)>0)return preferred;}
   return Object.keys(node.inventory).find(id=>(node.inventory[id]??0)>0);
 }
 export function createSimulationState(nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{

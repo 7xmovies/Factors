@@ -167,7 +167,6 @@ function App() {
   };
   const marketResource = resources.find((resource) => resource.id === marketResourceId) ?? resources[0]!;
   const marketAmount = Number(marketQuantity);
-  const marketUnitPrice = getMarketPrice(economyState, marketResourceId);
   const marketBuyUnitPrice = getMarketBuyPrice(economyState, marketResourceId);
   const marketSellUnitPrice = getMarketSellPrice(economyState, marketResourceId);
   const marketBuyPreviewMilli = Math.round(marketBuyUnitPrice * (Number.isFinite(marketAmount) ? marketAmount : 0) * 1000);

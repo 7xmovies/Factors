@@ -13,11 +13,11 @@ export function getMarketPrice(state: EconomyState, resourceId: string): number 
 }
 
 export function getMarketBuyPrice(state: EconomyState, resourceId: string): number {
-  return getMarketPrice(state, resourceId) * 1.05;
+  return getMarketPrice(state, resourceId) * 1.07;
 }
 
 export function getMarketSellPrice(state: EconomyState, resourceId: string): number {
-  return getMarketPrice(state, resourceId) * 0.95;
+  return getMarketPrice(state, resourceId) * 0.93;
 }
 
 function adjustPriceIndex(state: EconomyState, resourceId: string, quantity: number, stackLimit: number, direction: 1 | -1): void {

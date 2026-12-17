@@ -6,12 +6,12 @@ import type { Catalogue } from "./types";
 describe("starter content catalogue", () => {
   it("validates all starter resources, machines and recipes", () => {
     expect(isCatalogueValid).toBe(true);
-    expect(catalogue.resources.length).toBeGreaterThanOrEqual(20);
-    expect(catalogue.machines.length).toBeGreaterThanOrEqual(10);
-    expect(catalogue.recipes.length).toBeGreaterThanOrEqual(8);
+    expect(catalogue.resources.length).toBe(49);
+    expect(catalogue.machines.length).toBe(68);
+    expect(catalogue.recipes.length).toBe(27);
   });
 
-  it("detects duplicate resource identifiers", () => {
+  it("provides typed recipe ports for every production machine", () => {\n    const productionMachines = catalogue.machines.filter((machine) => machine.recipeIds.length > 0);\n    expect(productionMachines.every((machine) => machine.ports.some((port) => port.direction === "input") && machine.ports.some((port) => port.direction === "output"))).toBe(true);\n  });\n\n  it("detects duplicate resource identifiers", () => {
     const invalid: Catalogue = {
       resources: [catalogue.resources[0], catalogue.resources[0]],
       machines: [],

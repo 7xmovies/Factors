@@ -690,3 +690,36 @@ button:active { transform:translateY(1px); }
 @media(prefers-reduced-motion:reduce) {
  .workspace-focus .wire-layer .material-wire,.workspace-focus .wire-layer .power-cable-wire,.workspace-focus .wire-layer .port-snap-indicator { animation:none!important; }
 }
+
+
+/* Canvas-only workspace shell: two isolated work areas */
+.workspace-focus { position:fixed; inset:0; width:100vw; height:100dvh; min-height:0; overflow:hidden; background:#080e17; }
+.workspace-focus>.topbar,.workspace-focus>.metrics,.workspace-focus>.main-nav,.workspace-focus>.footer,.workspace-focus>.content>.sidebar { display:none!important; }
+.workspace-focus>.content { display:block; width:100%; height:100dvh; min-height:0; }
+.workspace-focus .main-panel,.workspace-focus .workspace-view,.workspace-focus .editor-layout { position:relative; display:block; width:100%; height:100dvh; min-height:0; margin:0; padding:0; overflow:hidden; }
+.workspace-focus .canvas-frame.interactive-canvas { position:absolute; inset:0; width:100%; height:100%; min-height:0; border:0; border-radius:0; background-color:#0b1421; background-image:radial-gradient(#50647d55 1px,transparent 1px); background-size:22px 22px; }
+.workspace-focus .canvas-grid { display:none!important; }
+.workspace-focus .power-grid-legend,.workspace-focus .floating-hud,.workspace-focus .floating-left-tools,.workspace-focus .floating-right-rail,.workspace-focus .canvas-coordinate,.workspace-focus .mobile-workspace-tools,.workspace-focus .canvas-toolbar { display:none!important; }
+.workspace-focus .canvas-switcher { position:fixed; z-index:50; top:14px; left:50%; display:flex; gap:8px; padding:6px; border:1px solid #30435a; border-radius:12px; background:#101c2beF; box-shadow:0 12px 36px #0008; transform:translateX(-50%); backdrop-filter:blur(16px); }
+.workspace-focus .canvas-switcher button { min-width:145px; min-height:42px; padding:9px 17px; border:1px solid transparent; border-radius:8px; color:#a8bbd2; background:transparent; font-size:12px; font-weight:700; cursor:pointer; }
+.workspace-focus .canvas-switcher button.active { border-color:#d9953e; color:#ffca7e; background:#382a1b; box-shadow:inset 0 0 0 1px #d9953e22; }
+.workspace-focus .canvas-empty.compact-empty { display:none!important; }
+.workspace-focus .node-library.library-open { position:fixed; z-index:60; top:72px; left:50%; width:min(760px,calc(100vw - 24px)); max-height:calc(100dvh - 88px); border:1px solid #344a64; border-radius:14px; background:#111d2c; box-shadow:0 24px 80px #000c; transform:translateX(-50%); }
+.workspace-focus .machine-modal-body { max-height:min(65dvh,560px); }
+.workspace-focus .machine-choice-grid { grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); }
+.workspace-focus .inspector.inspector-open { position:fixed; z-index:55; top:72px; right:12px; bottom:12px; width:min(340px,calc(100vw - 24px)); max-height:calc(100dvh - 84px); overflow:auto; border:1px solid #344a64; border-radius:12px; background:#111d2cf5; box-shadow:0 22px 70px #000b; }
+.workspace-focus .powerhouse-backdrop { display:none!important; }
+.workspace-focus .machine-node { touch-action:none; }
+.workspace-focus .machine-node .port-row { min-height:28px; cursor:crosshair; }
+.workspace-focus .wire-layer { overflow:visible; pointer-events:none; }
+.workspace-focus .wire-layer .material-wire { stroke:#e6a34b; stroke-width:2.6; }
+.workspace-focus .wire-layer .power-cable-wire { stroke:#50c5f5; stroke-width:3.2; stroke-dasharray:10 6; }
+.workspace-focus .wire-preview { stroke:#f5c16e; stroke-width:3; stroke-dasharray:6 5; }
+@media(max-width:700px) {
+ .workspace-focus .canvas-switcher { top:8px; width:calc(100vw - 16px); justify-content:center; }
+ .workspace-focus .canvas-switcher button { flex:1; min-width:0; min-height:44px; padding:8px 10px; }
+ .workspace-focus .node-library.library-open { top:62px; width:calc(100vw - 12px); max-height:calc(100dvh - 70px); }
+ .workspace-focus .machine-modal-body { grid-template-columns:1fr; grid-template-rows:minmax(160px,1fr) auto; max-height:calc(100dvh - 210px); }
+ .workspace-focus .machine-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .workspace-focus .inspector.inspector-open { top:auto; right:6px; bottom:6px; left:6px; width:auto; max-height:55dvh; }
+}

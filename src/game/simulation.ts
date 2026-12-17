@@ -5,7 +5,7 @@ export interface RuntimeNode {
   id:string; kind:MachineKind; enabled:boolean; settings:Record<string,string|number|boolean>;
   inventory:Record<string,number>; progress:number;
   status:"running"|"idle"|"blocked"|"disabled"|"no-power"|"charging"|"full"|"power-saved";
-  produced:number; consumed:number; powerUsed:number;
+  produced:number; consumed:number; powerUsed:number; powerGenerated:number;
 }
 export interface SimulationState {
   tick:number; nodes:RuntimeNode[]; totalProduced:number; totalTransferred:number;
@@ -13,11 +13,11 @@ export interface SimulationState {
 }
 type Recipe={inputs:Record<string,number>;output:string;amount:number;duration:number;power:number};
 const RECIPES:Record<string,Recipe>={
-  iron_smelting:{inputs:{iron_ore:3,coal:1},output:"iron_ingot",amount:2,duration:5,power:4},
-  copper_smelting:{inputs:{copper_ore:3,coal:1},output:"copper_ingot",amount:2,duration:5,power:4},
-  aluminium_refining:{inputs:{bauxite:3,coal:1},output:"aluminium",amount:2,duration:6,power:5},
-  silicon_refining:{inputs:{quartz:3,coal:1},output:"silicon",amount:2,duration:7,power:6},
-  steelmaking:{inputs:{iron_ingot:2,coal:1},output:"steel",amount:2,duration:6,power:5},
+  iron_smelting:{inputs:{iron_ore:3},output:"iron_ingot",amount:2,duration:5,power:4},
+  copper_smelting:{inputs:{copper_ore:3},output:"copper_ingot",amount:2,duration:5,power:4},
+  aluminium_refining:{inputs:{bauxite:3},output:"aluminium",amount:2,duration:6,power:5},
+  silicon_refining:{inputs:{quartz:3},output:"silicon",amount:2,duration:7,power:6},
+  steelmaking:{inputs:{iron_ingot:2},output:"steel",amount:2,duration:6,power:5},
   chemical_refining:{inputs:{crude_oil:2,water:1},output:"chemical_feedstock",amount:2,duration:5,power:4},
   polymer_compounding:{inputs:{chemical_feedstock:2},output:"polymer_resin",amount:2,duration:6,power:5},
   motor_assembly:{inputs:{iron_ingot:1,chemical_feedstock:1},output:"electric_motor",amount:1,duration:8,power:4},
@@ -46,14 +46,14 @@ function outputResource(node:RuntimeNode):string|undefined{
   return Object.keys(node.inventory).find(id=>(node.inventory[id]??0)>0);
 }
 export function createSimulationState(nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
-  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:(n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{} ) as Record<string,number>,progress:0,status:"idle",produced:0,consumed:0,powerUsed:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,powerExported:0,powerExportRevenue:0,creditsEarned:0,creditsSpent:0};
+  return {tick:0,nodes:nodes.map(n=>({id:n.id,kind:n.kind,enabled:true,settings:{...n.settings},inventory:(n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{} ) as Record<string,number>,progress:0,status:"idle",produced:0,consumed:0,powerUsed:0,powerGenerated:0})),totalProduced:0,totalTransferred:0,powerGenerated:0,powerConsumed:0,powerImported:0,powerExported:0,powerExportRevenue:0,creditsEarned:0,creditsSpent:0};
 }
 export function syncSimulationNodes(state:SimulationState,nodes:{id:string;kind:MachineKind;settings:Record<string,string|number|boolean>}[]):SimulationState{
   const old=new Map(state.nodes.map(n=>[n.id,n]));
   return {...state,nodes:nodes.map(n=>{const prior=old.get(n.id);return prior?{...prior,kind:n.kind,settings:{...prior.settings,...n.settings},enabled:n.settings.enabled!==false}:{id:n.id,kind:n.kind,enabled:n.settings.enabled!==false,settings:{...n.settings},inventory:n.kind==="battery"?{energy:Math.max(0,Math.min(Number(n.settings.capacityMWh??100),Number(n.settings.initialChargeMWh??0)))}:{},progress:0,status:"idle" as const,produced:0,consumed:0,powerUsed:0};})};
 }
 export function stepSimulation(state:SimulationState,connections:NodeConnection[],powerConfig:PowerDispatchConfig={}):SimulationState{
-  const nodes=state.nodes.map(n=>({...n,inventory:{...n.inventory},settings:{...n.settings},powerUsed:0}));
+  const nodes=state.nodes.map(n=>({...n,inventory:{...n.inventory},settings:{...n.settings},powerUsed:0,powerGenerated:0}));
   const byId=new Map(nodes.map(n=>[n.id,n]));let transferred=0;
   for(const edge of connections){
     const source=byId.get(edge.fromNodeId),target=byId.get(edge.toNodeId);
@@ -81,17 +81,17 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
       const fuel=Number(node.settings.fuelPerTick??1);
       if((node.inventory[fuelId]??0)>=fuel){
         node.inventory[fuelId]-=fuel;node.consumed+=fuel;
-        powerGenerated+=Math.max(0,Number(node.settings.outputMW??(node.kind==="generator"?5:7)));
+        const generated=Math.max(0,Number(node.settings.outputMW??(node.kind==="generator"?5:7)));powerGenerated+=generated;node.powerGenerated+=generated;
         node.status="running";
       }else node.status="blocked";
     }else if(node.kind==="solar_plant"){
       const daylight=Math.max(0,Math.sin(((state.tick%24)/24)*Math.PI));
       const output=Math.max(0,Number(node.settings.outputMW??8))*daylight;
-      powerGenerated+=output;node.status=output>0.05?"running":"idle";
+      powerGenerated+=output;node.powerGenerated+=output;node.status=output>0.05?"running":"idle";
     }else if(node.kind==="wind_turbine"){
       const windFactor=0.35+0.45*(0.5+0.5*Math.sin((state.tick/7)*Math.PI));
       const output=Math.max(0,Number(node.settings.outputMW??6))*windFactor;
-      powerGenerated+=output;node.status="running";
+      powerGenerated+=output;node.powerGenerated+=output;node.status="running";
     }
   }
   let availablePower=powerGenerated;
@@ -124,7 +124,7 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   for(const node of consumers){
     if(!node.enabled){node.status="disabled";continue;}
     const recipe=recipeFor(node);
-    const baseDemand=node.kind==="mine"?1:node.kind==="storage"?0:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
+    const baseDemand=node.kind==="mine"?1:node.kind==="storage"?0.25:node.kind==="smelter"||node.kind==="refinery"||node.kind==="assembler"?(recipe?.power??4):0;
     const demand=baseDemand*powerMultiplier;
     if(powerSavingEnabled&&peakDemandLimit>0&&scheduledDemand+demand>peakDemandLimit+1e-9){node.status="power-saved";continue;}
     if(demand>availablePower){

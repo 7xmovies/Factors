@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { machines } from "./content/machines";
 
 type Screen = "factory" | "power" | "management";
 
@@ -67,11 +68,25 @@ function App() {
               <div><small className="eyebrow">BUILD</small><h2>Machine library</h2></div>
               <button className="icon-button" onClick={() => setLibraryOpen(false)} aria-label="Close machine library">×</button>
             </div>
-            <div className="library-empty">
-              <span className="empty-symbol">＋</span>
-              <strong>Machine catalogue</strong>
-              <p>Machines and placement tools will be added with the content schema milestone.</p>
-              <span className="coming-soon">CONTENT PHASE 02</span>
+            <div className="machine-list" aria-label="Available machine catalogue">
+              <div className="catalogue-summary">
+                <strong>{machines.length} machines</strong>
+                <span>Starter catalogue · placement arrives in Phase 03</span>
+              </div>
+              {machines.map((machine) => (
+                <article className="machine-card" key={machine.id}>
+                  <div className="machine-card-top">
+                    <strong>{machine.name}</strong>
+                    <span className="machine-sector">{machine.sector}</span>
+                  </div>
+                  <p>{machine.description}</p>
+                  <div className="machine-meta">
+                    <span>LEVEL {String(machine.unlockLevel).padStart(2, "0")}</span>
+                    <span>₡{machine.buildCost.toLocaleString("en-US")}</span>
+                    <span>{machine.powerDemandMw} MW</span>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
 

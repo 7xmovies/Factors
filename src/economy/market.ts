@@ -1,5 +1,4 @@
-import { resources } from "../content";
-import { machines, recipes } from "../content";
+import { machines, recipes, resources } from "../content";
 import type { FactoryGraph } from "../graph/types";
 import type { SimulationState } from "../simulation/types";
 import type { EconomyState, LedgerEntry } from "./types";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { machines } from "../content";
-import { connectPorts, createEmptyGraph, placeMachine, removeNode, setNodeEnabled } from "./engine";
+import { connectPorts, createEmptyGraph, moveNode, placeMachine, removeNode, setNodeEnabled } from "./engine";
 
 const machine = (id: string) => machines.find((item) => item.id === id);
 

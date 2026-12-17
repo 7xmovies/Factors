@@ -79,7 +79,7 @@ describe("market trading", () => {
     const initial = createEconomyState();
     const bought = buyResource(initial, "iron_ore", 10, 1);
     if (!bought.ok) return;
-    const sold = sellResource(bought.state, "iron_ore", 10, 2, 10, "warehouse");
+    const sold = sellResource(bought.state, "iron_ore", 10, 10, 2, "warehouse");
     expect(sold.ok).toBe(true);
     if (!sold.ok) return;
     expect(sold.state.balanceMilliCredits).toBeLessThan(initial.balanceMilliCredits);

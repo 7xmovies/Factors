@@ -18,7 +18,7 @@ export const TECHNOLOGIES: TechnologyDefinition[] = [
   { id:"advanced_metallurgy", name:"Advanced Metallurgy", industryId:"metallurgy", description:"Refine aluminium and improve metal-processing throughput.", cost:10, requires:["steelmaking"], unlockRecipes:["aluminium_refining"], productionBonusPercent:3 },
   { id:"chemical_polymers", name:"Chemical Polymers", industryId:"chemicals", description:"Compound chemical feedstock into polymer resin.", cost:6, requires:["basic_industry"], unlockRecipes:["polymer_compounding"], productionBonusPercent:1 },
   { id:"gas_power", name:"Gas Power Systems", industryId:"energy", description:"Deploy gas-fired generation for dispatchable electricity.", cost:7, requires:["basic_industry"], unlockMachines:["gas_generator"], powerEfficiencyPercent:1 },
-  { id:"solar_generation", name:"Solar Generation", industryId:"energy", description:"Build solar farms and diversify the factory energy mix.", cost:8, requires:["basic_industry"], unlockMachines:["solar_plant"], powerEfficiencyPercent:1 },
+  { id:"solar_generation", name:"Solar Generation", industryId:"energy", description:"Establish solar power as the factory’s first electricity source.", cost:0, requires:["basic_industry"], unlockMachines:["solar_plant"] },
   { id:"wind_generation", name:"Wind Generation", industryId:"energy", description:"Deploy wind turbines for renewable generation.", cost:10, requires:["solar_generation"], unlockMachines:["wind_turbine"], powerEfficiencyPercent:1 },
   { id:"battery_storage", name:"Battery Storage", industryId:"energy", description:"Store surplus electricity and protect the factory from demand spikes.", cost:12, requires:["solar_generation"], unlockMachines:["battery"], powerEfficiencyPercent:2 },
   { id:"semiconductor_materials", name:"Semiconductor Materials", industryId:"electronics", description:"Purify quartz into electronic-grade silicon.", cost:9, requires:["copper_processing"], unlockRecipes:["silicon_refining"], productionBonusPercent:2 },
@@ -40,7 +40,6 @@ export const RECIPE_UNLOCKS: Record<string,string> = {
 
 export const MACHINE_UNLOCKS: Record<string,string> = {
   gas_generator:"gas_power",
-  solar_plant:"solar_generation",
   wind_turbine:"wind_generation",
   battery:"battery_storage",
 };

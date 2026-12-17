@@ -10,15 +10,38 @@ import { economy } from "./economy";
 import { progression } from "./progression";
 import { validateCatalogue } from "./validate";
 import { validateProgression } from "./progression_validate";
-import type { Catalogue } from "./types";
+import type { Catalogue, MachineDefinition } from "./types";
 
 export const resources = [...starterResources, ...extendedResources];
 export const recipes = [...starterRecipes, ...extendedRecipes];
+const resourceById = new Map(resources.map((resource) => [resource.id, resource]));
 const allMachines = [...starterMachines, ...extendedMachines];
-export const machines = allMachines.map((machine) => ({
-  ...machine,
-  recipeIds: [...new Set([...machine.recipeIds, ...recipes.filter((recipe) => recipe.machineId === machine.id).map((recipe) => recipe.id)])]
-}));
+const withRecipePorts = (machine: MachineDefinition): MachineDefinition => {
+  if (machine.ports.length > 0) return machine;
+  const related = recipes.filter((recipe) => recipe.machineId === machine.id);
+  const ports = related.flatMap((recipe) => [
+    ...recipe.inputs.map((amount) => ({ direction: "input" as const, resourceId: amount.resourceId, amount: amount.amount, duration: recipe.durationSeconds })),
+    ...recipe.outputs.map((amount) => ({ direction: "output" as const, resourceId: amount.resourceId, amount: amount.amount, duration: recipe.durationSeconds }))
+  ]);
+  const uniquePorts = new Map(ports.map((port) => [`${port.direction}:${port.resourceId}`, port]));
+  return {
+    ...machine,
+    ports: [...uniquePorts.values()].map((port) => ({
+      id: `${port.direction}-${port.resourceId}`,
+      direction: port.direction,
+      accepts: [port.resourceId],
+      form: resourceById.get(port.resourceId)?.form ?? "any",
+      ratePerSecond: port.amount / port.duration
+    }))
+  };
+};
+export const machines = allMachines.map((machine) => {
+  const relatedRecipes = recipes.filter((recipe) => recipe.machineId === machine.id);
+  return {
+    ...withRecipePorts(machine),
+    recipeIds: [...new Set([...machine.recipeIds, ...relatedRecipes.map((recipe) => recipe.id)])]
+  };
+});
 export const catalogue: Catalogue = { resources, machines, recipes };
 export const catalogueIssues = validateCatalogue(catalogue);
 export const progressionIssues = validateProgression(technologies, missions, machines, progression, economy, resources.map((resource) => resource.id));

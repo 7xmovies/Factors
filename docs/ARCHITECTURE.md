@@ -31,3 +31,17 @@ Industries reference resource IDs. Recipes reference machine and resource IDs. M
 - M3: Validated production links, multi-industry recipe selection, shared power allocation, configurable storage throughput/capacity and optional goods sales.
 - M4: Research, contracts, idle progression and save system.
 - M5: Capacitor Android packaging and device testing.
+
+
+## Electrical distribution network
+
+Electrical links are represented by node connections with `resourceId: "electricity"`. They are separate from material-transfer links and are rendered as blue dashed cables. Electrical links form isolated grid components; generation, battery dispatch, consumption and imports are resolved within each connected component.
+
+- All production and logistics machines expose a low-voltage (0.4 kV) power input.
+- Generators and renewable plants expose 11 kV power output.
+- Substations pass 11 kV through and impose a configurable grid throughput rating.
+- Transformers default to 11 kV input and 0.4 kV output, enforcing voltage matching at cable endpoints.
+- Batteries connect at 0.4 kV and share dispatch only with their connected electrical grid.
+- Cable links have a 25 MW default rating (limited by endpoint port ratings); each cable adds 1% transmission loss, capped at 25% per connected grid.
+- Transformer/substation throughput and cable ratings cap usable grid power. Disconnected machines cannot draw from another electrical island.
+- A grid import can cover a deficit only when the consumer belongs to a connected electrical component with available throughput.

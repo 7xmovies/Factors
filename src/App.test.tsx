@@ -55,7 +55,7 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByText("Electricity account")).toBeInTheDocument();
     expect(screen.getAllByText("10,000.00").length).toBeGreaterThan(0);
     expect(screen.getByText(/No electricity transactions yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Factory/ }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Factory/ })[0]!);
     expect(screen.queryByText("Solar Array")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Build your first production node." })).toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect output from Power Bus" }));
     fireEvent.click(screen.getByRole("button", { name: "Connect input on Factory Grid" }));
     expect(screen.getByText("1 / 1 CONNECTED")).toBeInTheDocument();
-    expect(screen.getByText("2 connections")).toBeInTheDocument();
+    expect(screen.getAllByText("2 connections")).toHaveLength(2);
   });
 
   it("switches to Factory Management and reads shared graph totals", () => {

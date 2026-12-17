@@ -54,7 +54,7 @@ describe("market trading", () => {
   });
 
   it("does not reserve partial or paused machine inputs", () => {
-    const placed = placeMachine(createEmptyGraph(), { id: "smelter", name: "Smelter" } as never, { x: 0, y: 0 });
+    const placed = placeMachine(createEmptyGraph(), machines.find((machine) => machine.id === "smelter")!, { x: 0, y: 0 });
     if (!placed.ok) return;
     const simulation = createSimulationState();
     simulation.inventory["node-1"] = { iron_ore: 2, coal: 2 };

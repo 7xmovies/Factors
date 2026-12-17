@@ -409,7 +409,7 @@ body:has(.node-library.library-open)::before { content:""; position:fixed; z-ind
 .powerhouse-heading h2 { margin:4px 0; color:#e6effd; font:23px 'DM Mono',monospace; }
 .powerhouse-heading p { margin:0; color:#91a4bf; font-size:11px; }
 .powerhouse-heading>button { width:36px; height:36px; border:1px solid #394b64; border-radius:6px; color:#dce8f8; background:#1c2a40; font-size:22px; }
-.powerhouse-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:14px 18px; }
+.powerhouse-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:14px 18px; }
 .powerhouse-metrics>div { display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid #2b3c54; border-radius:7px; background:#172438; }
 .powerhouse-metrics small { color:#8197b5; font:8px 'DM Mono',monospace; letter-spacing:1px; }
 .powerhouse-metrics strong { color:#e5a64c; font:19px 'DM Mono',monospace; }
@@ -432,7 +432,7 @@ body:has(.node-library.library-open)::before { content:""; position:fixed; z-ind
  .powerhouse-panel { max-height:calc(100dvh - 16px); }
  .powerhouse-heading { padding:12px; }
  .powerhouse-heading h2 { font-size:18px; }
- .powerhouse-metrics { gap:5px; padding:9px; }
+ .powerhouse-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; padding:9px; }
  .powerhouse-metrics>div { padding:8px; }
  .powerhouse-metrics strong { font-size:14px; }
  .powerhouse-add,.powerhouse-assets { padding:8px 10px 12px; }
@@ -443,7 +443,8 @@ body:has(.node-library.library-open)::before { content:""; position:fixed; z-ind
 .workspace-focus .wire-layer .power-cable-wire { stroke:#36b9ef; stroke-width:4; stroke-dasharray:10 4; filter:drop-shadow(0 0 4px #36b9ef88); }
 .workspace-focus .wire-layer .material-wire { stroke:#e99a35; stroke-width:2.5; }
 .workspace-focus .machine-node:has(.input-port:first-child) .port-row.input-port:has(i) { cursor:crosshair; }
-.power-grid-legend { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:8px 12px; border:1px solid #2c3d52; border-radius:6px; color:#92a6c0; background:#111b2a; font-size:9px; }
+@media(max-width:760px){.power-grid-legend{top:auto;bottom:64px;left:8px;padding:6px 8px;font-size:8px;gap:8px;}}
+.power-grid-legend { position:absolute; z-index:4; left:14px; top:14px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:8px 12px; border:1px solid #2c3d52; border-radius:6px; color:#92a6c0; background:#111b2a; font-size:9px; }
 .power-grid-legend span { display:inline-flex; align-items:center; gap:6px; }
 .power-grid-legend i { display:inline-block; width:22px; border-top:3px dashed #36b9ef; }
 .power-grid-legend i.material { border-top:3px solid #e99a35; }

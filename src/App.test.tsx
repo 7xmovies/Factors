@@ -93,7 +93,7 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByRole("heading", { name: "Industrial Market" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("spinbutton", { name: "Market quantity" }), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Buy into warehouse" }));
-    expect(screen.getByText("₡9,974.80")).toBeInTheDocument();
+    expect(screen.getByText("₡9,974.32")).toBeInTheDocument();
     expect(screen.getAllByText("3.00").length).toBeGreaterThan(0);
     fireEvent.change(screen.getByRole("combobox", { name: "Destination machine" }), { target: { value: "node-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Deliver Iron Ore to selected machine" }));

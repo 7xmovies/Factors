@@ -723,3 +723,43 @@ button:active { transform:translateY(1px); }
  .workspace-focus .machine-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .workspace-focus .inspector.inspector-open { top:auto; right:6px; bottom:6px; left:6px; width:auto; max-height:55dvh; }
 }
+
+
+/* Homepage repair: keep the workspace unobstructed and expose essential controls. */
+.workspace-focus>.content>.main-panel { position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important; margin:0!important; padding:0!important; overflow:hidden!important; }
+.workspace-focus .workspace-view { position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important; margin:0!important; padding:0!important; overflow:hidden!important; }
+.workspace-focus .panel-title-row,
+.workspace-focus .industry-detail,
+.workspace-focus .workspace-utilities,
+.workspace-focus .floating-hud,
+.workspace-focus .floating-right-rail,
+.workspace-focus .floating-left-tools,
+.workspace-focus .mobile-workspace-tools,
+.workspace-focus .powerhouse-backdrop,
+.workspace-focus .canvas-toolbar,
+.workspace-focus .canvas-coordinate,
+.workspace-focus .power-grid-legend { display:none!important; }
+.workspace-focus .editor-layout { position:absolute!important; inset:0!important; width:100%!important; height:100%!important; overflow:hidden!important; }
+.workspace-focus .canvas-frame.interactive-canvas { position:absolute!important; inset:0!important; width:100%!important; height:100%!important; min-height:0!important; border:0!important; border-radius:0!important; touch-action:none; }
+.workspace-focus .canvas-world { position:absolute; inset:0; pointer-events:none; }
+.workspace-focus .canvas-world .machine-node { pointer-events:auto; }
+.workspace-focus .canvas-switcher { position:fixed!important; z-index:80!important; top:12px!important; left:50%!important; }
+.workspace-focus .canvas-sim-controls { position:fixed; z-index:80; top:16px; right:14px; display:flex; align-items:center; gap:7px; padding:6px; border:1px solid #30435a; border-radius:11px; background:#101c2bef; box-shadow:0 12px 36px #0008; backdrop-filter:blur(16px); }
+.workspace-focus .canvas-sim-controls span { padding:0 8px; color:#a9bbd2; font:700 10px 'DM Mono',monospace; }
+.workspace-focus .canvas-sim-controls button { min-height:34px; padding:7px 11px; border:1px solid #3b526f; border-radius:7px; color:#d6e3f3; background:#17283e; font-size:11px; font-weight:700; }
+.workspace-focus .canvas-sim-controls button:first-of-type { border-color:#3d8a69; color:#a8f0cc; background:#153a2d; }
+.workspace-focus .canvas-sim-controls button:disabled { opacity:.45; }
+.workspace-focus .canvas-sim-controls button:last-child { border-color:#765044; color:#f0a28b; background:#321f22; }
+.workspace-focus .node-library.library-open { z-index:100!important; }
+.workspace-focus .inspector.inspector-open { z-index:95!important; }
+.workspace-focus .connection-hint { z-index:110!important; pointer-events:auto; }
+.workspace-focus .port-row { touch-action:none; user-select:none; -webkit-user-select:none; }
+@media(max-width:760px) {
+ .workspace-focus .canvas-switcher { top:8px!important; left:8px!important; right:8px!important; width:auto!important; transform:none!important; }
+ .workspace-focus .canvas-sim-controls { top:62px; right:8px; left:8px; justify-content:center; }
+ .workspace-focus .canvas-sim-controls span { margin-right:auto; }
+ .workspace-focus .canvas-sim-controls button { flex:0 0 auto; min-height:38px; padding:8px 12px; }
+ .workspace-focus .node-library.library-open { top:110px!important; max-height:calc(100dvh - 120px)!important; }
+ .workspace-focus .inspector.inspector-open { z-index:105!important; }
+ .workspace-focus .connection-hint { bottom:8px!important; width:calc(100vw - 16px)!important; }
+}

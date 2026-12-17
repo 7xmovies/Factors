@@ -7,7 +7,7 @@ describe("starter content catalogue", () => {
   it("validates all starter resources, machines and recipes", () => {
     expect(isCatalogueValid).toBe(true);
     expect(catalogue.resources.length).toBe(49);
-    expect(catalogue.machines.length).toBe(68);
+    expect(catalogue.machines.length).toBe(77);
     expect(catalogue.recipes.length).toBe(27);
   });
 

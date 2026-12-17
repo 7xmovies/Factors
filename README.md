@@ -6,7 +6,7 @@ NODEWORKS is an original modern-industrial network management simulator. Build c
 
 ## Current status
 
-**Phase 1 — Application Foundation is in progress.** The repository now contains the initial React + TypeScript + Vite application shell. The factory canvas is the primary workspace, with separate Power House and Factory Management views. The visible balance and power values are prototype display values; simulation and finance are not connected yet.
+**Phase 1 — Application Foundation is complete; Phase 2 — Content Schema is in progress.** The React + TypeScript + Vite shell has a mobile-friendly factory workspace, separate Power House and Factory Management views, and a data-backed machine library. Typed resource, machine, port, and recipe definitions live under `src/content/`; a catalogue validator checks IDs, references, and core data constraints. Production simulation, machine placement, and finance are not connected yet. The visible balance and power values remain prototype display values.
 
 ## Run locally
 

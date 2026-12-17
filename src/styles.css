@@ -252,3 +252,18 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
   .machine-inspector { top: 118px; bottom: 34px; width: min(340px, 94vw); padding: 13px; }
   .graph-node-footer { flex-wrap: wrap; }
 }
+
+/* Phase 4 — live production runtime */
+.simulation-button { min-height: 34px; padding: 7px 12px; border: 1px solid #58754a; border-radius: 5px; background: #202b20; color: #cfe5c1; font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.simulation-button.running { border-color: #7da958; background: #2b4327; color: #d9f2c5; }
+.preview-label.simulation-live { border-color: #668d4d; color: #c9e8a9; background: #23351f; }
+.runtime-pill { margin-left: auto; padding: 3px 5px; border: 1px solid #39473b; border-radius: 4px; color: #aab6a9; font-size: 7px; text-transform: uppercase; white-space: nowrap; }
+.runtime-processing, .runtime-extracting { border-color: #607e48; color: #c5e7a5; background: #23351f; }
+.runtime-waiting-input, .runtime-waiting-output, .runtime-no-power { border-color: #795d3d; color: #e5bf83; background: #35291d; }
+.runtime-paused { color: #a6a6a6; }
+.inventory-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 9px; border: 1px solid #2c3930; border-radius: 5px; background: #19211b; color: #dce8d8; font-size: 9px; text-transform: capitalize; }
+.inventory-row span { color: var(--green); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .simulation-button { min-height: 34px; padding: 7px 8px; font-size: 9px; }
+  .canvas-actions { gap: 5px; }
+}

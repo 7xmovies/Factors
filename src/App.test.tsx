@@ -51,6 +51,9 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByText("Solar Array")).toBeInTheDocument();
     expect(screen.getByText("node-1 · Enabled")).toBeInTheDocument();
     expect(screen.getByText("External grid")).toBeInTheDocument();
+    expect(screen.getByText("Electricity account")).toBeInTheDocument();
+    expect(screen.getAllByText("10,000.00").length).toBeGreaterThan(0);
+    expect(screen.getByText(/No electricity transactions yet/)).toBeInTheDocument();
   });
 
   it("switches to Factory Management and reads shared graph totals", () => {

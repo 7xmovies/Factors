@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyGraph, placeMachine } from "../graph/engine";
+import { machines } from "../content";
 import { createEconomyState } from "./types";
 import { buyResource, getMarketPrice, getProtectedInventory, getSellableMachineInventory, sellResource } from "./market";
 import { createSimulationState } from "../simulation/types";
@@ -43,7 +44,7 @@ describe("market trading", () => {
   });
 
   it("protects a complete next recipe input set from sale", () => {
-    const placed = placeMachine(createEmptyGraph(), { id: "smelter", name: "Smelter" } as never, { x: 0, y: 0 });
+    const placed = placeMachine(createEmptyGraph(), machines.find((machine) => machine.id === "smelter")!, { x: 0, y: 0 });
     if (!placed.ok) return;
     const simulation = createSimulationState();
     simulation.inventory["node-1"] = { iron_ore: 5, coal: 2 };

@@ -63,3 +63,15 @@ Acceptance coverage must be included in the relevant implementation phases:
 - Phase 7/10: expansion prerequisites and tier progression.
 - Phase 9: save/load of factory expansion tier and capacity.
 
+## Factory management and finance design lock
+
+- Factory Management is the site headquarters for plot overview, expansion, operational reports, and finance summaries.
+- The persistent Factory Workspace HUD shows current credits and power consumption, with generation, grid flow, and battery details where space permits.
+- Plot expansion is an atomic, paid, progression-gated purchase that preserves all existing nodes, links, positions, settings, inventories, and jobs.
+- The Finance / Market system owns the authoritative account and append-only transaction ledger. Sales, purchases, electricity imports/exports, research, construction, and expansion all settle through it.
+- Power is measured in MW; energy imported/exported and billed is measured in MWh over the explicit simulation tick duration.
+
+Acceptance coverage:
+- Finance: exact arithmetic, insufficient-funds atomicity, idempotent settlement, ledger reconciliation, protected inventory, and save/reload consistency.
+- Power trading: tariff × MWh settlement, grid limits, demand protection, battery reserve protection, and anti-oscillation policies.
+- Factory Management: live overview metrics, compact HUD behavior, expansion purchase validation, preservation guarantees, and persistence.

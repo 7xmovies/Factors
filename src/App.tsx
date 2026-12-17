@@ -10,7 +10,7 @@ import { createPowerRuntimeState, DEFAULT_POWER_SETTINGS } from "./power/types";
 import type { PowerSettings } from "./power/types";
 import { availableImportCredits, createEconomyState, formatCreditBalance, settleElectricity } from "./economy/types";
 import type { EconomyState } from "./economy/types";
-import { buyResource, configureAutoSell, deliverWarehouseStock, getMarketBuyPrice, getMarketPrice, getMarketSellPrice, getProtectedInventory, getSellableMachineInventory, runAutomaticSales, sellResource, setAutoSellEnabled } from "./economy/market";
+import { buyResource, configureAutoSell, deliverWarehouseStock, getMarketBuyPrice, getMarketPrice, getMarketSellPrice, getSellableMachineInventory, runAutomaticSales, sellResource, setAutoSellEnabled } from "./economy/market";
 
 type Screen = "factory" | "power" | "market" | "management";
 

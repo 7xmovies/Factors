@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import App from "./App";
 import { machines } from "./content";
 import { useGraphStore } from "./graph/store";
+import { resetPowerNetwork } from "./power/network";
 
-afterEach(() => useGraphStore.getState().reset());
+afterEach(() => { useGraphStore.getState().reset(); resetPowerNetwork(); });
 
 describe("NODEWORKS graph workspace", () => {
   it("starts on an empty factory canvas", () => {
@@ -57,6 +58,18 @@ describe("NODEWORKS graph workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Factory/ }));
     expect(screen.queryByText("Solar Array")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Build your first production node." })).toBeInTheDocument();
+  });
+
+  it("connects power equipment through the Power Bus to the Factory Grid", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Power House/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Install Solar Array/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect output from Solar Array" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect input on Power Bus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect output from Power Bus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect input on Factory Grid" }));
+    expect(screen.getByText("1 / 1 CONNECTED")).toBeInTheDocument();
+    expect(screen.getByText("2 connections")).toBeInTheDocument();
   });
 
   it("switches to Factory Management and reads shared graph totals", () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";\nimport type { PointerEvent } from "react";
 import { machines } from "./content";
 import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
@@ -14,13 +14,13 @@ const navigation: { id: Screen; label: string; icon: string }[] = [
 function App() {
   const [screen, setScreen] = useState<Screen>("factory");
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);
+  const [connectionSource, setConnectionSource] = useState<PortEndpoint | null>(null);\n  const [pendingConnection, setPendingConnection] = useState<{ source: PortEndpoint; target: PortEndpoint; resources: string[] } | null>(null);\n  const dragRef = useRef<{ nodeId: string; pointerId: number; startX: number; startY: number; nodeX: number; nodeY: number } | null>(null);
   const graph = useGraphStore((state) => state.graph);
   const lastError = useGraphStore((state) => state.lastError);
   const addMachine = useGraphStore((state) => state.addMachine);
   const connect = useGraphStore((state) => state.connect);
   const deleteNode = useGraphStore((state) => state.deleteNode);
-  const toggleEnabled = useGraphStore((state) => state.toggleEnabled);
+  const toggleEnabled = useGraphStore((state) => state.toggleEnabled);\n  const moveNode = useGraphStore((state) => state.move);
   const clearError = useGraphStore((state) => state.clearError);
   const currentTitle = navigation.find((item) => item.id === screen)?.label ?? "Factory";
   const placedMachines = graph.nodes.map((node) => ({
@@ -36,12 +36,48 @@ function App() {
   const handlePortClick = (endpoint: PortEndpoint, direction: "input" | "output") => {
     if (direction === "output") {
       setConnectionSource(endpoint);
+      setPendingConnection(null);
       clearError();
       return;
     }
     if (!connectionSource) return;
-    connect(connectionSource, endpoint);
+    const sourceNode = graph.nodes.find((node) => node.id === connectionSource.nodeId);
+    const targetNode = graph.nodes.find((node) => node.id === endpoint.nodeId);
+    const sourceMachine = machines.find((machine) => machine.id === sourceNode?.machineId);
+    const targetMachine = machines.find((machine) => machine.id === targetNode?.machineId);
+    const sourcePort = sourceMachine?.ports.find((port) => port.id === connectionSource.portId);
+    const targetPort = targetMachine?.ports.find((port) => port.id === endpoint.portId);
+    const resources = sourcePort?.accepts.filter((resourceId) => targetPort?.accepts.includes(resourceId)) ?? [];
+    if (resources.length > 1) {
+      setPendingConnection({ source: connectionSource, target: endpoint, resources });
+      return;
+    }
+    connect(connectionSource, endpoint, resources[0]);
     setConnectionSource(null);
+    setPendingConnection(null);
+  };
+
+  const chooseConnectionResource = (resourceId: string) => {
+    if (!pendingConnection) return;
+    connect(pendingConnection.source, pendingConnection.target, resourceId);
+    setConnectionSource(null);
+    setPendingConnection(null);
+  };
+
+  const handleNodePointerDown = (event: PointerEvent<HTMLDivElement>, node: { id: string; x: number; y: number }) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { nodeId: node.id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, nodeX: node.x, nodeY: node.y };
+  };
+
+  const handleNodePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    moveNode(drag.nodeId, { x: drag.nodeX + event.clientX - drag.startX, y: drag.nodeY + event.clientY - drag.startY });
+  };
+
+  const handleNodePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
   };
 
   const powerNodes = placedMachines.filter(({ machine }) => machine?.sector === "power");
@@ -104,7 +140,10 @@ function App() {
               <button className="primary-button" onClick={() => setLibraryOpen((open) => !open)}><span>＋</span> Machine library</button>
             </div>
             {lastError && <div className="graph-alert" role="alert"><span>{lastError.message}</span><button onClick={clearError} aria-label="Dismiss graph error">×</button></div>}
-            {connectionSource && <div className="connection-hint" role="status">Select a compatible input port to connect from {connectionSource.nodeId}. <button onClick={() => setConnectionSource(null)}>Cancel</button></div>}
+            {connectionSource && <div className="connection-hint" role="status">
+              {pendingConnection ? <>Choose the resource for this connection: {pendingConnection.resources.map((resourceId) => <button key={resourceId} onClick={() => chooseConnectionResource(resourceId)}>{resourceId}</button>)}</> : <>Select a compatible input port to connect from {connectionSource.nodeId}.</>}
+              <button onClick={() => { setConnectionSource(null); setPendingConnection(null); }}>Cancel</button>
+            </div>}
             <div className="factory-canvas graph-canvas" aria-label="Factory node canvas">
               <svg className="graph-edges" aria-hidden="true">
                 {graph.edges.map((edge) => {
@@ -116,7 +155,7 @@ function App() {
               </svg>
               {placedMachines.map(({ node, machine }) => machine && (
                 <article className={`graph-node ${node.enabled ? "" : "paused"}`} key={node.id} style={{ left: node.x, top: node.y }}>
-                  <div className="graph-node-heading"><span className="node-status" /><div><strong>{machine.name}</strong><small>{node.id} · {machine.sector}</small></div></div>
+                  <div className="graph-node-heading" onPointerDown={(event) => handleNodePointerDown(event, node)} onPointerMove={handleNodePointerMove} onPointerUp={handleNodePointerUp} onPointerCancel={handleNodePointerUp}><span className="node-status" /><div><strong>{machine.name}</strong><small>{node.id} · {machine.sector}</small></div></div>
                   <div className="node-ports">
                     {machine.ports.map((port) => (
                       <button key={port.id} className={`node-port ${port.direction}`}

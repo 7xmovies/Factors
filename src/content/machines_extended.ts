@@ -61,5 +61,13 @@ export const extendedMachines: MachineDefinition[] = [
   machine("upgrade_station", "Upgrade Station", "Installs machine and process upgrades.", "support", 10, 3600, 3),
   machine("expansion_office", "Expansion Office", "Manages industrial plot expansion.", "support", 8, 2800, 1),
   machine("environmental_treatment", "Environmental Treatment Plant", "Treats industrial waste and emissions.", "support", 13, 5200, 5),
-  machine("waste_recycler", "Waste Recycler", "Recovers reusable materials from waste streams.", "support", 11, 4300, 4)
+  machine("waste_recycler", "Waste Recycler", "Recovers reusable materials from waste streams.", "support", 11, 4300, 4),
+
+  machine("logistics_pump", "Industrial Pump", "Moves liquids through process pipelines.", "logistics", 3, 320, 1),
+  machine("solar_farm", "Solar Farm", "A modular solar generation field.", "power", 1, 2200, 0),
+  machine("grid_import", "Grid Import Connection", "Purchases electricity from the external utility grid.", "power", 4, 1200, 0),
+  machine("grid_export", "Grid Export Connection", "Exports surplus electricity to the utility grid.", "power", 7, 1600, 0),
+  machine("power_controller", "Power Controller", "Sets generator and consumer dispatch priorities.", "power", 8, 1800, 1),
+  machine("smart_grid_controller", "Smart Grid Controller", "Automates import, export and battery reserve policies.", "power", 16, 5200, 2),
+  machine("research_data_center", "Research Data Center", "Boosts research throughput for advanced technologies.", "support", 18, 6800, 5)
 ];

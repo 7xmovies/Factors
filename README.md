@@ -1,44 +1,32 @@
 # NODEWORKS
 
-A modern industrial node-management simulation game for web and Android.
+**Build an industrial empire, one connection at a time.**
 
-**Design pillars**
-- Build industrial networks on a free canvas with optional grid snapping.
-- Connect functional machine, logistics, energy and logic nodes.
-- Run data-driven multi-industry production chains.
-- Combine active factory management with idle progression.
-- Share one TypeScript game core across web and Android.
+NODEWORKS is an original modern-industrial network management simulator. Build connected production systems, manage electricity and logistics, trade resources, research technologies, fulfill contracts, and expand from a small industrial site into a global manufacturing network.
 
-## Current status
+## Locked design direction
+- Difficulty: **Balanced**
+- Economy: **Hybrid** — stable base prices with bounded supply-and-demand fluctuations.
+- Progression: **Hybrid** — player levels, research, story missions, and milestone achievements.
+- Workspace: Factory node canvas is the main gameplay surface; Power House is a separate canvas.
+- Starting power: Solar is the first available source; the player places and connects it manually.
+- Core loop: Explore → Build → Connect → Configure → Operate → Trade → Research → Expand → Optimize.
 
-Playable foundation with a touch-friendly node workspace, multi-industry production simulation, economy, grid imports/exports, renewable generation, battery storage and a research-driven technology tree. Research unlocks advanced recipes and power infrastructure while improving production yield and energy efficiency.
+## Design documents
+- [Complete Game Design](docs/GAME_DESIGN.md)
+- [Content and Production Specification](docs/CONTENT_SPEC.md)
+- [Systems and Technical Architecture](docs/SYSTEMS_SPEC.md)
+- [Development Roadmap](docs/ROADMAP.md)
 
-## Stack
+## Repository status
+This is a **design-first reset**. The previous application implementation, assets, and workflows have been removed from the current `main` tree so the game can be rebuilt against an agreed specification. The previous Git history remains available. No playable application or deployment workflow is included yet.
 
-- React + TypeScript + Vite
-- PixiJS for the game workspace renderer (introduced with the workspace milestone)
-- Zustand for UI state
-- IndexedDB for local saves
-- Capacitor for Android packaging
-
-## Development
-
-```bash
-npm install
-npm run dev
-npm run typecheck
-npm run build
-```
-
-## Project structure
-
-- `src/app`: application shell and screens
-- `src/game`: shared game-domain types and definitions
-- `src/content`: data-driven resources, recipes, machines and industries
-- `src/features`: UI feature modules
-- `src/styles`: design tokens and global styles
-- `docs`: architecture and content authoring notes
-
-## Platforms
-
-The web app is the primary development target. Android will be packaged from the same app with Capacitor after the responsive workspace foundation is in place.
+## Non-negotiable principles
+1. Every product has a traceable production chain.
+2. Machines have explicit ports, capacity, costs, and power requirements.
+3. No unexplained resource creation or loss.
+4. Power generation, storage, imports, exports, and consumption balance.
+5. Raw sales are viable early; value-added manufacturing offers better opportunities.
+6. Progression rewards industrial breadth, not repetitive grinding.
+7. The game is touch-friendly and canvas-first.
+8. Content is data-driven; simulation is independent of UI.

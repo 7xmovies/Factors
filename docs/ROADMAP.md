@@ -1,0 +1,51 @@
+# NODEWORKS — Development Roadmap
+
+Implement one coherent milestone at a time. Do not add new systems until the current phase passes its acceptance criteria.
+
+## Phase 0 — Design lock
+Approve resources, machines, recipes, levels, unlock dependencies, economy, and power rules. Resolve units and provisional values. Deliverable: approved baseline.
+
+## Phase 1 — Application foundation
+Recreate clean TypeScript + React + Vite app; add formatting, linting, typecheck, tests, and CI; establish domain folders. Deliverable: minimal app shell with passing checks.
+
+## Phase 2 — Content schema
+Define resource, machine, port, recipe, technology, level, mission, contract, market, and power schemas. Load data from files and validate IDs, references, recipe reachability, and unlock dependencies. Deliverable: validated starter catalogue.
+
+## Phase 3 — Graph engine
+Implement typed nodes, ports, edges, connection validation, graph operations, and separate Factory/Power House views over shared network data. Deliverable: tested graph engine independent of UI.
+
+## Phase 4 — Production simulation
+Implement deterministic ticks, atomic input reservation, recipe progress, output capacity, transfers, and backpressure. Deliverable: tested starter extraction and processing.
+
+## Phase 5 — Power infrastructure
+Implement solar, wind, fuel generators, batteries, grid imports/exports, substations, transformers, priorities, power saving, fuel accounting, and energy ledger. Deliverable: tested power scenarios and separate Power House.
+
+## Phase 6 — Economy and market
+Implement bounded hybrid pricing, manual/bulk buy/sell, per-resource automatic sale rules, stock reserves, ledger, contracts, and credit protection. Deliverable: profitable, auditable starter loop.
+
+## Phase 7 — Progression and research
+Implement XP, level milestones, technology trees, missions, reputation, and enforced unlocks. Prevent trivial XP farming. Deliverable: playable chapters 1–3.
+
+## Phase 8 — Workspace UX
+Build canvas-first mobile workspace, touch placement/dragging/connecting, pan/zoom, machine library, on-demand inspector, and separate Power House. Deliverable: usable mobile and desktop workspace.
+
+## Phase 9 — Save system
+Add IndexedDB saves, autosave, snapshots, schema versioning, migrations, refresh/restart recovery tests. Deliverable: durable local saves.
+
+## Phase 10 — Content expansion
+Add chemicals, electronics, advanced manufacturing, robotics, aerospace, and regions in dependency order. Deliverable: chapters 4–10 content.
+
+## Phase 11 — Balance and release
+Run economy simulations and exploit tests, profile large graphs and Android performance, test offline and save recovery, then add optional Android packaging. Deliverable: release candidate.
+
+## Working rules
+1. Work on `main` unless explicitly told otherwise.
+2. Make one coherent milestone per implementation pass.
+3. Inspect the repository before editing.
+4. Do not delete assets or user data without explicit authorization.
+5. Run typecheck, tests, and build when application code exists.
+6. Report exact commit and workflow status; never infer deployment success from a commit.
+7. Do not claim a feature complete until acceptance tests pass.
+8. Keep the node canvas as the primary gameplay surface.
+9. Avoid UI-only placeholders without underlying systems.
+10. Update these documents whenever a design decision changes.

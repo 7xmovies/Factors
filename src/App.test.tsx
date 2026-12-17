@@ -66,4 +66,17 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByText("100%")).toBeInTheDocument();
   });
 
+  it("opens the machine inspector with ports, recipes and connections", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Open machine library/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Build Iron Ore Extractor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
+    expect(screen.getByRole("complementary", { name: "Machine inspector" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Iron Ore Extractor" })).toBeInTheDocument();
+    expect(screen.getByText("Resource ports")).toBeInTheDocument();
+    expect(screen.getByText("Production recipes")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close machine inspector" }));
+    expect(screen.queryByRole("complementary", { name: "Machine inspector" })).not.toBeInTheDocument();
+  });
+
 });

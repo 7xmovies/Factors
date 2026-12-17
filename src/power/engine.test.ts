@@ -34,15 +34,15 @@ describe("power dispatch", () => {
 
   it("imports electricity up to the configured limit when enabled", () => {
     const graph = graphWith("iron_extractor");
-    const result = dispatchPower(graph, createSimulationState(), createPowerRuntimeState(), 3600, {
+    const result = dispatchPower(graph, createSimulationState(), createPowerRuntimeState(), 60, {
       ...DEFAULT_POWER_SETTINGS,
       gridImportEnabled: true,
       importLimitMw: 2
     });
     expect(result.poweredNodeIds).toContain("node-1");
     expect(result.state.gridImportMw).toBe(2);
-    expect(result.state.importedEnergyMwh).toBeCloseTo(2);
-    expect(result.state.electricityCost).toBeCloseTo(240);
+    expect(result.state.importedEnergyMwh).toBeCloseTo(2 / 60);
+    expect(result.state.electricityCost).toBeCloseTo(4);
   });
 
   it("charges batteries from renewable surplus", () => {
@@ -69,7 +69,7 @@ describe("power dispatch", () => {
       exportLimitMw: 1
     });
     expect(result.state.gridExportMw).toBe(1);
-    expect(result.state.exportedEnergyMwh).toBeCloseTo(1);
-    expect(result.state.electricityRevenue).toBeCloseTo(60);
+    expect(result.state.exportedEnergyMwh).toBeCloseTo(1 / 60);
+    expect(result.state.electricityRevenue).toBeCloseTo(1);
   });
 });

@@ -15,15 +15,18 @@ Approve resources, machines, recipes, levels, unlock dependencies, economy, and 
 
 Deliverable: minimal app shell with passing checks; the shell must not be described as a playable simulation.
 
-## Phase 2 — Content schema — IN PROGRESS
+## Phase 2 — Content schema — COMPLETE
 - [x] Define typed resource, machine, port, recipe, and catalogue contracts.
 - [x] Move starter resources, machines, and recipes into data modules.
 - [x] Validate stable IDs, references, numeric values, recipe ownership, port resources, and input reachability.
 - [x] Display the data-backed machine catalogue in the collapsible library.
-- [ ] Extend catalogue coverage to every planned machine and product family.
-- [ ] Add dependency-aware unlock validation and economy/progression content schemas.
+- [x] Extend the registry across extraction, metallurgy, chemicals, electronics, manufacturing, logistics, power and support.
+- [x] Add 49 resource/product definitions, 77 machine/infrastructure definitions and 27 recipes.
+- [x] Add technology, mission, 30-level progression and economy content schemas.
+- [x] Validate prerequisite cycles, unknown unlocks, machine unlock-level consistency, mission objectives/rewards, level thresholds, anti-farming bounds and economy safety rules.
+- [x] Derive missing typed machine ports from recipe inputs/outputs and validate recipe-port compatibility.
 
-Deliverable: validated, data-driven starter catalogue; broader content and progression schemas remain in progress.
+Deliverable: complete first-pass data-driven content registry. Numeric balance remains provisional; systems are definitions only and are not yet simulated.
 
 ## Phase 3 — Graph engine
 Implement typed nodes, ports, edges, connection validation, graph operations, and separate Factory/Power House views over shared network data. Deliverable: tested graph engine independent of UI.

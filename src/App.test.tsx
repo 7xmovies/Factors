@@ -57,4 +57,13 @@ describe("NODEWORKS graph workspace", () => {
     expect(screen.getByRole("heading", { name: "Factory Management" })).toBeInTheDocument();
     expect(screen.getAllByText("0", { selector: "strong" }).length).toBeGreaterThan(0);
   });
+  it("provides canvas zoom controls and resets the view", () => {
+    render(<App />);
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(screen.getByText("110%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset canvas view" }));
+    expect(screen.getByText("100%")).toBeInTheDocument();
+  });
+
 });

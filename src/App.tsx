@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, WheelEvent } from "react";
-import { machines, recipes } from "./content";
+import { economy as economyConfig, machines, recipes } from "./content";
 import { useGraphStore } from "./graph/store";
 import type { PortEndpoint } from "./graph/types";
 import { createSimulationState } from "./simulation/types";
@@ -8,6 +8,8 @@ import { tickSimulation } from "./simulation/engine";
 import { dispatchPower } from "./power/engine";
 import { createPowerRuntimeState, DEFAULT_POWER_SETTINGS } from "./power/types";
 import type { PowerSettings } from "./power/types";
+import { availableImportCredits, createEconomyState, formatCreditBalance, settleElectricity } from "./economy/types";
+import type { EconomyState } from "./economy/types";
 
 type Screen = "factory" | "power" | "management";
 
@@ -23,6 +25,7 @@ function App() {
   const [simulation, setSimulation] = useState(createSimulationState);
   const [powerSettings, setPowerSettings] = useState<PowerSettings>(DEFAULT_POWER_SETTINGS);
   const [powerRuntimeState, setPowerRuntimeState] = useState(createPowerRuntimeState);
+  const [economyState, setEconomyState] = useState(() => createEconomyState(economyConfig.startingBalance));
   const simulationRef = useRef(simulation);
   const powerRef = useRef(powerRuntimeState);
   simulationRef.current = simulation;
@@ -46,10 +49,27 @@ function App() {
   useEffect(() => {
     if (!simulationRunning) return;
     const timer = window.setInterval(() => {
-      const dispatch = dispatchPower(graph, simulationRef.current, powerRef.current, 0.25, powerSettings);
+      const previousPower = powerRef.current;
+      const account = economyRef.current;
+      const dispatch = dispatchPower(graph, simulationRef.current, previousPower, 0.25, powerSettings, {
+        availableImportCredits: availableImportCredits(account)
+      });
+      const importedDelta = Math.max(0, dispatch.state.importedEnergyMwh - previousPower.importedEnergyMwh);
+      const exportedDelta = Math.max(0, dispatch.state.exportedEnergyMwh - previousPower.exportedEnergyMwh);
+      const tick = Math.round(dispatch.state.elapsedSeconds * 4);
+      const settlement = settleElectricity(
+        account,
+        importedDelta,
+        exportedDelta,
+        powerSettings.importPricePerMwh,
+        powerSettings.exportPricePerMwh,
+        tick
+      );
+      economyRef.current = settlement.state;
       powerRef.current = dispatch.state;
       const nextSimulation = tickSimulation(graph, simulationRef.current, 0.25, { poweredNodeIds: dispatch.poweredNodeIds });
       simulationRef.current = nextSimulation;
+      setEconomyState(settlement.state);
       setPowerRuntimeState(dispatch.state);
       setSimulation(nextSimulation);
     }, 250);
@@ -145,7 +165,7 @@ function App() {
           <span className="brand-copy"><strong>NODEWORKS</strong><small>INDUSTRIAL NETWORK</small></span>
         </button>
         <div className="status-strip" aria-label="Factory status">
-          <div className="status-item balance"><span className="status-icon">₡</span><span><small>BALANCE</small><strong>10,000</strong></span></div>
+          <div className="status-item balance"><span className="status-icon">₡</span><span><small>BALANCE</small><strong>{formatCreditBalance(economyState.balanceMilliCredits)}</strong></span></div>
           <div className="status-item"><span className="status-icon power-icon">ϟ</span><span><small>POWER LOAD</small><strong>{powerRuntimeState.servedDemandMw.toFixed(1)} / {powerRuntimeState.totalDemandMw.toFixed(1)} MW</strong></span></div>
           <div className="status-item generation"><span className="status-icon">ϟ</span><span><small>POWER GEN</small><strong>{powerRuntimeState.totalGenerationMw.toFixed(1)} MW</strong></span></div>
           <span className={`preview-label ${simulationRunning ? "simulation-live" : ""}`}>{simulationRunning ? "SIMULATION RUNNING" : "SIMULATION PAUSED"}</span>
@@ -315,6 +335,23 @@ function App() {
               <div><small>GRID IMPORT</small><strong>{powerRuntimeState.gridImportMw.toFixed(2)} MW</strong></div>
             </div>
           </div>
+          <div className="economy-overview-panel">
+            <div className="economy-account-heading"><div><small className="eyebrow">FACTORY TREASURY</small><h2>Electricity account</h2></div><strong>₡{formatCreditBalance(economyState.balanceMilliCredits)}</strong></div>
+            <div className="economy-account-metrics">
+              <div><small>LIFETIME ELECTRICITY COST</small><strong>₡{formatCreditBalance(economyState.lifetimeExpenseMilliCredits)}</strong></div>
+              <div><small>LIFETIME EXPORT INCOME</small><strong>₡{formatCreditBalance(economyState.lifetimeIncomeMilliCredits)}</strong></div>
+              <div><small>AVAILABLE FOR IMPORT</small><strong>₡{formatCreditBalance(Math.round(availableImportCredits(economyState) * 1000))}</strong></div>
+            </div>
+            <div className="electricity-ledger">
+              <div className="ledger-heading"><h3>Recent electricity transactions</h3><span>{economyState.ledger.length} entries</span></div>
+              {economyState.ledger.length ? economyState.ledger.slice(0, 6).map((entry) => (
+                <div className="ledger-row" key={entry.id}>
+                  <div><strong>{entry.category === "electricity-import" ? "Grid electricity imported" : "Electricity exported"}</strong><small>{entry.energyMwh.toFixed(6)} MWh · ₡{entry.unitPriceCreditsPerMwh}/MWh</small></div>
+                  <strong className={entry.amountMilliCredits < 0 ? "ledger-expense" : "ledger-income"}>{entry.amountMilliCredits < 0 ? "−" : "+"}₡{formatCreditBalance(Math.abs(entry.amountMilliCredits))}</strong>
+                </div>
+              )) : <p className="ledger-empty">No electricity transactions yet. Enable grid import or export and run the factory simulation to record settlements.</p>}
+            </div>
+          </div>
           <div className="power-management-grid">
             <section className="power-control-card">
               <div className="power-card-heading"><div><small className="eyebrow">UTILITY CONNECTION</small><h2>External grid</h2></div><span>GRID</span></div>
@@ -336,12 +373,12 @@ function App() {
         <section className="management-screen">
           <div className="screen-heading"><div><small className="eyebrow">SITE HEADQUARTERS</small><h1>Factory Management</h1><p>Review your industrial site, network footprint and operating performance.</p></div><span className="phase-pill">SHARED GRAPH</span></div>
           <div className="metric-grid">
-            <Metric label="Factory plot" value="Starter" detail="Starting industrial property" />
+            <Metric label="Cash balance" value={`₡${formatCreditBalance(economyState.balanceMilliCredits)}`} detail="Available factory credits" />
             <Metric label="Installed machines" value={String(graph.nodes.length)} detail="Machine nodes on this site" />
             <Metric label="Connections" value={String(graph.edges.length)} detail="Typed resource links" />
-            <Metric label="Factory level" value="01" detail="First Light" />
+            <Metric label="Electricity net" value={`₡${formatCreditBalance(economyState.lifetimeIncomeMilliCredits - economyState.lifetimeExpenseMilliCredits)}`} detail="Export income minus import costs" />
           </div>
-          <div className="feature-panel"><span className="feature-icon">⌂</span><div><h2>Factory network overview</h2><p>Factory Management, Factory Workspace and Power House now read from one shared graph. Plot expansion and financial transactions will be added in later milestones.</p></div></div>
+          <div className="feature-panel"><span className="feature-icon">⌂</span><div><h2>Factory network overview</h2><p>Factory Management, Factory Workspace and Power House share one factory state. Electricity imports and exports settle directly against the factory treasury and appear in the transaction ledger.</p></div></div>
         </section>
       )}
       <footer className="bottom-bar"><span>NODEWORKS <b>0.1.0 GRAPH ENGINE</b></span><span>DESIGN BUILD <i>●</i></span></footer>

@@ -409,8 +409,8 @@ function App() {
               <div><small>AVAILABLE FOR IMPORT</small><strong>₡{formatCreditBalance(Math.round(availableImportCredits(economyState) * 1000))}</strong></div>
             </div>
             <div className="electricity-ledger">
-              <div className="ledger-heading"><h3>Recent electricity transactions</h3><span>{economyState.ledger.length} entries</span></div>
-              {economyState.ledger.length ? economyState.ledger.slice(0, 6).map((entry) => (
+              <div className="ledger-heading"><h3>Recent electricity transactions</h3><span>{economyState.ledger.filter((entry) => entry.category === "electricity-import" || entry.category === "electricity-export").length} entries</span></div>
+              {economyState.ledger.filter((entry) => entry.category === "electricity-import" || entry.category === "electricity-export").length ? economyState.ledger.filter((entry) => entry.category === "electricity-import" || entry.category === "electricity-export").slice(0, 6).map((entry) => (
                 <div className="ledger-row" key={entry.id}>
                   <div><strong>{entry.category === "electricity-import" ? "Grid electricity imported" : "Electricity exported"}</strong><small>{entry.energyMwh.toFixed(6)} MWh · ₡{entry.unitPriceCreditsPerMwh}/MWh</small></div>
                   <strong className={entry.amountMilliCredits < 0 ? "ledger-expense" : "ledger-income"}>{entry.amountMilliCredits < 0 ? "−" : "+"}₡{formatCreditBalance(Math.abs(entry.amountMilliCredits))}</strong>

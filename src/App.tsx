@@ -185,7 +185,10 @@ function App() {
   };
   const performMarketSell = () => {
     const tick = Math.floor(simulation.elapsedSeconds * 4) + economyState.ledger.length + 1;
-    const result = sellResource(economyRef.current, marketResourceId, marketAmount, sellableForSource, tick, marketSource);
+    const liveAvailable = marketSource === "warehouse"
+      ? (economyRef.current.warehouseInventory[marketResourceId] ?? 0)
+      : getSellableMachineInventory({ ...graph, nodes: graph.nodes.filter((node) => node.id === marketSource) }, simulationRef.current, marketResourceId);
+    const result = sellResource(economyRef.current, marketResourceId, marketAmount, liveAvailable, tick, marketSource);
     if (!result.ok) { setMarketNotice({ kind: "error", message: result.error }); return; }
     if (marketSource !== "warehouse") {
       const nodeInventory = { ...(simulationRef.current.inventory[marketSource] ?? {}) };
@@ -206,7 +209,7 @@ function App() {
       setMarketNotice({ kind: "error", message: "Choose a machine with a compatible input port for this resource." });
       return;
     }
-    const current = simulation.inventory[target.id]?.[marketResourceId] ?? 0;
+    const current = simulationRef.current.inventory[target.id]?.[marketResourceId] ?? 0;
     if (current + marketAmount > 1000 + 1e-9) {
       setMarketNotice({ kind: "error", message: "The machine's local storage cannot fit that delivery." });
       return;

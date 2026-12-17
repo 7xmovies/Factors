@@ -1,5 +1,5 @@
-import { machines, recipes, resources } from "../content";
-import type { FactoryGraph, GraphNode } from "../graph/types";
+import { machines, recipes } from "../content";
+import type { FactoryGraph } from "../graph/types";
 import type { MachineDefinition, RecipeDefinition } from "../content/types";
 import { createSimulationState } from "./types";
 import type { SimulationOptions, SimulationState } from "./types";
@@ -8,7 +8,6 @@ const DEFAULT_CAPACITY = 1000;
 const EPSILON = 1e-9;
 const machineById = new Map(machines.map((machine) => [machine.id, machine]));
 const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
-const resourceById = new Map(resources.map((resource) => [resource.id, resource]));
 
 function amountAt(state: SimulationState, nodeId: string, resourceId: string): number {
   return state.inventory[nodeId]?.[resourceId] ?? 0;

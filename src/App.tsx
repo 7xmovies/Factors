@@ -146,7 +146,7 @@ function App() {
         </button>
         <div className="status-strip" aria-label="Factory status">
           <div className="status-item balance"><span className="status-icon">₡</span><span><small>BALANCE</small><strong>10,000</strong></span></div>
-          <div className="status-item"><span className="status-icon power-icon">ϟ</span><span><small>INSTALLED NODES</small><strong>{graph.nodes.length}</strong></span></div>
+          <div className="status-item"><span className="status-icon power-icon">ϟ</span><span><small>POWER LOAD</small><strong>{powerRuntimeState.servedDemandMw.toFixed(1)} / {powerRuntimeState.totalDemandMw.toFixed(1)} MW</strong></span></div>
           <div className="status-item generation"><span className="status-icon">ϟ</span><span><small>POWER GEN</small><strong>{powerRuntimeState.totalGenerationMw.toFixed(1)} MW</strong></span></div>
           <span className={`preview-label ${simulationRunning ? "simulation-live" : ""}`}>{simulationRunning ? "SIMULATION RUNNING" : "SIMULATION PAUSED"}</span>
         </div>

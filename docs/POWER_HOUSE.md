@@ -44,3 +44,11 @@ The separate Power House view shows live electrical balance, grid controls, tari
 
 ## Not included yet
 Fuel generator fuel burn, time-of-day solar curves, weather variability, regional grid outages, electrical cable topology, substations/transformers, priority editing, and persistent energy ledger settlement are later extensions. The first release uses deterministic generation and a shared factory-wide electrical bus.
+
+## Power House node topology
+- Power House is a second, independent node workspace. Production machines remain on the Factory canvas; power equipment is installed only in the Power House.
+- The electrical workspace provides Grid Import, Power Bus, Factory Grid and Grid Export system nodes.
+- Generator output must be connected to the Power Bus, and the Power Bus must be connected to the Factory Grid before that generator contributes to dispatch.
+- Battery Banks expose a charge input and discharge output. Connect the Power Bus output to the battery input to charge, and connect the battery output back to the Power Bus input to discharge.
+- Grid Import connects from its output to the Power Bus input. Grid Export connects from the Power Bus output to its input. The existing import/export switches and tariffs still control whether transactions occur.
+- The current network graph is session-only. Saving and loading power topology is deferred to the save-system milestone.

@@ -64,7 +64,7 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
   for(const edge of powerEdges)if(byId.has(edge.fromNodeId)&&byId.has(edge.toNodeId))union(edge.fromNodeId,edge.toNodeId);
   const gridByNode=new Map(nodes.map(node=>[node.id,root(node.id)]));
   const gridCapacity=new Map<string,number>(),gridLoss=new Map<string,number>();
-  for(const edge of powerEdges){const grid=gridByNode.get(edge.fromNodeId);if(!grid)continue;gridCapacity.set(grid,Math.min(gridCapacity.get(grid)??Infinity,10));gridLoss.set(grid,(gridLoss.get(grid)??0)+0.01);}
+  for(const edge of powerEdges){const grid=gridByNode.get(edge.fromNodeId);if(!grid)continue;gridCapacity.set(grid,Math.min(gridCapacity.get(grid)??Infinity,Math.max(0.1,Number(edge.capacityMW??25))));gridLoss.set(grid,(gridLoss.get(grid)??0)+0.01);}
   for(const node of nodes){const grid=gridByNode.get(node.id)!;if(node.kind==="substation"||node.kind==="transformer"){const rating=Math.max(0.1,Number(node.settings.gridCapacityMW??(node.kind==="substation"?50:20)));gridCapacity.set(grid,Math.min(gridCapacity.get(grid)??Infinity,rating));}}
   const generationByGrid=new Map<string,number>();
   for(const edge of connections){
@@ -94,7 +94,7 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
       if((node.inventory[fuelId]??0)>=fuel){
         node.inventory[fuelId]-=fuel;node.consumed+=fuel;
         const generated=Math.max(0,Number(node.settings.outputMW??(node.kind==="generator"?5:7)));powerGenerated+=generated;node.powerGenerated+=generated;const grid=gridByNode.get(node.id)!;generationByGrid.set(grid,(generationByGrid.get(grid)??0)+generated);
-        node.status="running";
+        node.status=powerEdges.some(edge=>edge.fromNodeId===node.id||edge.toNodeId===node.id)?"running":"blocked";
       }else node.status="blocked";
     }else if(node.kind==="solar_plant"){
       const daylight=Math.max(0,Math.sin(((state.tick%24)/24)*Math.PI));
@@ -145,10 +145,11 @@ export function stepSimulation(state:SimulationState,connections:NodeConnection[
     if(powerSavingEnabled&&peakDemandLimit>0&&scheduledDemand+demand>peakDemandLimit+1e-9){node.status="power-saved";continue;}
     if(demand>availablePower){
       const shortage=demand-availablePower;
-      const batterySupply=batteryDischarge(shortage,grid);
+      const gridLimit=gridCapacity.get(grid)??0;
+      const batterySupply=batteryDischarge(Math.min(shortage,Math.max(0,gridLimit-availablePower)),grid);
       availablePower+=batterySupply;
       const remainingShortage=shortage-batterySupply;
-      const gridSupply=Math.min(remainingShortage,Math.max(0,maxImportMW-imported));
+      const gridSupply=Math.min(remainingShortage,Math.max(0,maxImportMW-imported),Math.max(0,gridLimit-availablePower));
       imported+=gridSupply;availablePower+=gridSupply;
     }
     if(demand>availablePower+1e-9){node.status="no-power";continue;}

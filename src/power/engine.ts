@@ -7,6 +7,7 @@ const EPSILON = 1e-9;
 const BATTERY_CAPACITY_MWH = 20;
 const BATTERY_RATE_MW = 5;
 const BATTERY_ROUND_TRIP_EFFICIENCY = 0.9;
+const POWER_SOURCES_AND_UTILITY = new Set(["solar_panel", "solar_farm", "wind_turbine", "coal_generator", "gas_generator", "battery_bank", "grid_connection", "grid_import", "grid_export"]);
 
 const machineById = new Map(machines.map((machine) => [machine.id, machine]));
 const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]));
@@ -38,7 +39,7 @@ export function dispatchPower(
   const solarFarmNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "solar_farm");
   const windNodes = graph.nodes.filter((node) => node.enabled && node.machineId === "wind_turbine");
   const consumers = graph.nodes
-    .filter((node) => node.enabled && machineById.get(node.machineId)?.sector !== "power")
+    .filter((node) => node.enabled && !POWER_SOURCES_AND_UTILITY.has(node.machineId))
     .map((node) => ({ node, demand: machineDemand(node.id, node.machineId, simulation) }))
     .filter((item) => item.demand > EPSILON);
 
